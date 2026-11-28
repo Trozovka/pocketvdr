@@ -106,7 +106,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         "so you have your own record of the voyage. No account, no ads, nothing leaves your phone unless you export it.",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Text("Made by a Master Mariner for seafarers. Developer: John Winsome Munar (Trozovka).", style = MaterialTheme.typography.bodySmall)
+                Text("Made by a Master Mariner for seafarers. Developer: John Winsome Munar.", style = MaterialTheme.typography.bodySmall)
                 Text(
                     "Not a type-approved VDR or S-VDR under SOLAS. Personal record-keeping only.",
                     style = MaterialTheme.typography.bodySmall,
