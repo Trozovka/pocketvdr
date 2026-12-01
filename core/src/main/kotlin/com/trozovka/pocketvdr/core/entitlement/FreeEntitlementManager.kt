@@ -31,9 +31,9 @@ class FreeEntitlementManager(context: Context) : EntitlementManager {
         if (isTrialActive(nowMillis)) {
             val remainingMillis = TRIAL_DURATION_MILLIS - (nowMillis - firstLaunchMillis)
             val remainingDays = (remainingMillis / MILLIS_PER_DAY).toInt() + 1
-            return "Free trial: $remainingDays day${if (remainingDays == 1) "" else "s"} left -- full history review/export"
+            return "First 30 days: every recorded day can be sent. $remainingDays day${if (remainingDays == 1) "" else "s"} left."
         }
-        return "Free tier: review/export limited to the last 24h or the current voyage"
+        return "Free version: recording has no limit. The last 24 hours can be sent. Pro sends any day."
     }
 
     companion object {

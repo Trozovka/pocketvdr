@@ -53,10 +53,10 @@ class MainActivity : ComponentActivity() {
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
             permissionMessage = if (approximateOnly) {
                 "Location is set to Approximate. To record a track the app needs Precise location. " +
-                    "Tap Start voyage again and choose \"Change to precise location\". " +
+                    "Tap the start button again and choose \"Change to precise location\". " +
                     "Or open phone Settings > Apps > ${appDisplayName(this)} > Permissions > Location and switch on \"Use precise location\"."
             } else {
-                "The app cannot record without Location. Tap Start voyage again and choose \"While using the app\" and \"Precise\". " +
+                "The app cannot record without Location. Tap the start button again and choose \"While using the app\" and \"Precise\". " +
                     "If the phone no longer asks: Settings > Apps > ${appDisplayName(this)} > Permissions > Location."
             }
         },
