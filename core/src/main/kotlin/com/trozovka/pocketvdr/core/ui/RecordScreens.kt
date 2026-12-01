@@ -111,7 +111,7 @@ fun DaysScreen(onBack: () -> Unit, onSend: (fromMillis: Long, toMillis: Long, la
                     Column(modifier = Modifier.weight(1f)) {
                         Text(date, fontWeight = FontWeight.Bold)
                         Text(
-                            "${clock(day.firstMillis)} to ${clock(day.lastMillis)}, ${day.count} positions" + if (locked) "  (sending older days needs Pro)" else "",
+                            "${clock(day.firstMillis)} to ${clock(day.lastMillis)}, ${day.count} position${if (day.count == 1) "" else "s"}" + if (locked) "  (sending older days needs Pro)" else "",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -142,7 +142,7 @@ fun DaysScreen(onBack: () -> Unit, onSend: (fromMillis: Long, toMillis: Long, la
         AlertDialog(
             onDismissRequest = { deleteDay = null },
             title = { Text("Delete $date?") },
-            text = { Text("The ${day.count} positions of this day are removed from the phone. This cannot be undone.") },
+            text = { Text("The ${day.count} position${if (day.count == 1) "" else "s"} of this day are removed from the phone. This cannot be undone.") },
             confirmButton = {
                 Button(onClick = {
                     scope.launch { repository.deleteRange(day.firstMillis, day.lastMillis) }
@@ -178,7 +178,7 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
     val context = LocalContext.current
     val repository = remember { VoyageRepository(context) }
     val scope = rememberCoroutineScope()
-    val periods = remember { listOf(12 to "Last 12 hours", 24 to "Last 24 hours", 48 to "Last 2 days") }
+    val periods = remember { listOf(12 to "12 hours", 24 to "24 hours", 48 to "2 days") }
     var hours by remember { mutableIntStateOf(24) }
     var cutoff by remember { mutableStateOf<Long?>(null) }
     var count by remember { mutableStateOf<Int?>(null) }
@@ -227,10 +227,18 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (fixedFrom == null) {
-                Text("Which part?", fontWeight = FontWeight.Bold)
+                Text("Which part? The last:", fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     periods.forEach { (h, text) ->
-                        FilterChip(selected = hours == h, onClick = { hours = h }, label = { Text(text) })
+                        FilterChip(
+                            selected = hours == h,
+                            onClick = { hours = h },
+                            label = { Text(text, maxLines = 1, fontWeight = if (hours == h) FontWeight.Bold else FontWeight.Normal) },
+                            colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Teal,
+                                selectedLabelColor = androidx.compose.ui.graphics.Color.White,
+                            ),
+                        )
                     }
                 }
                 Text("For one chosen day, go back and open Recorded days.", style = MaterialTheme.typography.bodySmall)
@@ -239,7 +247,7 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
             }
             count?.let { n ->
                 Text(
-                    if (n == 0) "No positions in this period." else "$n positions" + if (n > MAX_POSITIONS_PER_FILE) ". The file will hold $MAX_POSITIONS_PER_FILE of them, evenly spread." else ".",
+                    if (n == 0) "No positions in this period." else "$n position${if (n == 1) "" else "s"}" + if (n > MAX_POSITIONS_PER_FILE) ". The file will hold $MAX_POSITIONS_PER_FILE of them, evenly spread." else ".",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
