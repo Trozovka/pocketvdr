@@ -136,12 +136,12 @@ fun MainScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                OutlinedButton(onClick = onViewVoyages, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
-                    Text("Recorded days")
+                Button(onClick = onViewVoyages, colors = ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
+                    Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
             } else {
                 val days = startTimeMillis?.let { ((nowMillis - it) / 86_400_000L).toInt() } ?: 0
-                Text("RECORDING", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TealBar)
+                Text("RECORDING", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = RecordingGreen)
                 startTimeMillis?.let {
                     Text(
                         "since ${com.trozovka.pocketvdr.core.util.formatLocalTimestamp(it).dropLast(3)}" + if (days >= 1) " ($days day${if (days == 1) "" else "s"})" else "",
@@ -170,8 +170,8 @@ fun MainScreen(
                 Button(onClick = onSendTrack, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text("SEND THE TRACK TO OPENCPN OR GOOGLE EARTH", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-                OutlinedButton(onClick = onViewVoyages, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Text("Recorded days")
+                Button(onClick = onViewVoyages, colors = ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
                 Text(
                     "If the ship's VDR data was not saved in time, or the VDR was not working: you have your own track. " +
@@ -179,8 +179,12 @@ fun MainScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 16.dp),
                 )
-                TextButton(onClick = { showStopDialog = true }, modifier = Modifier.padding(top = 16.dp)) {
-                    Text("I am leaving the ship: stop recording")
+                OutlinedButton(
+                    onClick = { showStopDialog = true },
+                    border = androidx.compose.foundation.BorderStroke(2.dp, Orange),
+                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                ) {
+                    Text("I am leaving the ship: stop recording", color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
 

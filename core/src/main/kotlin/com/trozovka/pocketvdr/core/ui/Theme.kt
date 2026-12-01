@@ -14,6 +14,9 @@ val Slate = Color(0xFF263238)
 val SlateRaised = Color(0xFF2E3C43)
 val OnDark = Color(0xFFECEFF1)
 val OnDarkMuted = Color(0xFFB0BEC5)
+// Clear on the dark background in a dim cabin and in daylight.
+val RecordingGreen = Color(0xFF69F0AE)
+val QuietButton = Color(0xFF546E7A)
 
 private val TrozovkaDark = darkColorScheme(
     primary = Teal,
@@ -29,7 +32,7 @@ private val TrozovkaDark = darkColorScheme(
     onSurfaceVariant = OnDarkMuted,
     error = Orange,
     onError = Color.White,
-    outline = Color(0xFF546E7A),
+    outline = Color(0xFF90A4AE),
 )
 
 @Composable

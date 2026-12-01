@@ -125,8 +125,8 @@ fun DaysScreen(onBack: () -> Unit, onSend: (fromMillis: Long, toMillis: Long, la
                 HorizontalDivider()
             }
             if (days.isNotEmpty()) {
-                OutlinedButton(onClick = { deleteAll = true }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Text("Delete all recorded days")
+                OutlinedButton(onClick = { deleteAll = true }, border = androidx.compose.foundation.BorderStroke(2.dp, Orange), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                    Text("Delete all recorded days", color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
                 Text(
                     "To have old days delete themselves, see Keep in Settings.",
@@ -260,7 +260,7 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
             }) { Text("Open in Google Earth") }
             Text("KML file. Opens in Google Earth on the phone or on a computer.", style = MaterialTheme.typography.bodySmall)
 
-            OutlinedButton(enabled = can, modifier = Modifier.fillMaxWidth(), onClick = {
+            Button(enabled = can, modifier = Modifier.fillMaxWidth(), onClick = {
                 send("csv", "text/csv") { _, fixes, flags -> CsvExporter.build(fixes, flags) }
             }) { Text("Position list for Excel") }
             Text("CSV file: time (UTC), latitude, longitude, speed, heading.", style = MaterialTheme.typography.bodySmall)
