@@ -64,6 +64,17 @@ Google Play: in closed testing, not yet open to the public. Until then, install 
 Price and download: **[trozovka.gumroad.com/l/pocketvdr-pro](https://trozovka.gumroad.com/l/pocketvdr-pro)**.
 The Pro source is private. This repo has the full source of the free version under the MIT license.
 
+### The principles
+
+1. **Set and forget.** One button when you join the ship, one when you sign off.
+2. **Your own record.** On your phone, independent of the ship's equipment.
+3. **No internet, ever.** Nothing is sent anywhere.
+4. **It carries on by itself** after the phone is switched off and on.
+5. **Open it in tools you already have:** OpenCPN, Google Earth, Excel.
+6. **Mark the moment** of an incident with one tap.
+7. **You decide what is kept:** delete a day, delete everything, or let old days delete themselves.
+8. **Honest about what it is:** this phone's GPS track and times. A personal record, not a type-approved VDR.
+
 ---
 
 ## For developers
