@@ -42,14 +42,23 @@ class MainActivity : ComponentActivity() {
         activity = this,
         onReady = ::startLogging,
         onDenied = {
-            Toast.makeText(
-                this,
-                "Location permission is needed to log a voyage. Grant it in Settings > Apps > " +
-                    "${appDisplayName(this)} > Permissions, then try again.",
-                Toast.LENGTH_LONG,
-            ).show()
+            // Android offers "Approximate" location too. With that the phone only knows the
+            // district it is in, so no track can be recorded. Say exactly that, on the screen.
+            val approximateOnly = androidx.core.content.ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.ACCESS_COARSE_LOCATION,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            permissionMessage = if (approximateOnly) {
+                "Location is set to Approximate. To record a track the app needs Precise location. " +
+                    "Tap Start voyage again and choose \"Change to precise location\". " +
+                    "Or open phone Settings > Apps > ${appDisplayName(this)} > Permissions > Location and switch on \"Use precise location\"."
+            } else {
+                "The app cannot record without Location. Tap Start voyage again and choose \"While using the app\" and \"Precise\". " +
+                    "If the phone no longer asks: Settings > Apps > ${appDisplayName(this)} > Permissions > Location."
+            }
         },
     )
+
+    private var permissionMessage by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,7 +72,12 @@ class MainActivity : ComponentActivity() {
 
                 when (val current = screen) {
                     is Screen.Main -> MainScreen(
-                        onStartRequested = permissionFlow::begin,
+                        onStartRequested = {
+                            permissionMessage = null
+                            permissionFlow.begin()
+                        },
+                        permissionMessage = permissionMessage,
+                        onDismissPermissionMessage = { permissionMessage = null },
                         onStopRequested = ::stopLogging,
                         onFlagTapped = ::flagCurrentMoment,
                         onNoteSaved = { flagId, note ->

@@ -54,6 +54,8 @@ fun MainScreen(
     onNoteSaved: (flagId: Long, note: String) -> Unit,
     onViewVoyages: () -> Unit,
     onOpenSettings: () -> Unit,
+    permissionMessage: String? = null,
+    onDismissPermissionMessage: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val isRunning by VoyageLoggerService.isRunning.collectAsState()
@@ -107,12 +109,21 @@ fun MainScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top,
         ) {
-            Text(
-                "Not a type-approved VDR or S-VDR under SOLAS. No legal evidentiary standing. " +
-                    "Personal record-keeping only.",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
-            )
+            // First thing on the screen: what the app is and how to use it, in plain words.
+            // Hidden while recording so the live figures have the room.
+            if (!isRunning) {
+                Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Your own voyage recorder", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "This phone records where the ship goes: position, speed and heading, every few seconds. " +
+                            "It works with no internet and no SIM, for as long as the voyage lasts.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text("1. Tap Start voyage and allow Location (choose Precise).", style = MaterialTheme.typography.bodyMedium)
+                    Text("2. Lock the phone and keep it charged. It keeps recording.", style = MaterialTheme.typography.bodyMedium)
+                    Text("3. Tap Stop voyage. Then see the track and send it to OpenCPN or Google Earth.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
 
             Text(if (isRunning) "Logging voyage" else "Not logging", style = MaterialTheme.typography.titleMedium)
             Text("Fixes recorded: $fixCount", style = MaterialTheme.typography.bodyMedium)
@@ -152,8 +163,20 @@ fun MainScreen(
                 }
             }
 
-            TextButton(onClick = onViewVoyages, modifier = Modifier.padding(top = 12.dp)) {
-                Text("View past voyages")
+            OutlinedButton(onClick = onViewVoyages, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                Text("Past voyages: view and export")
+            }
+
+            permissionMessage?.let { message ->
+                Text(
+                    message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                TextButton(onClick = onDismissPermissionMessage) {
+                    Text("OK")
+                }
             }
 
             if (statusMessage.isNotBlank()) {

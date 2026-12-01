@@ -107,9 +107,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text("Made by a Master Mariner for seafarers. Developer: John Winsome Munar.", style = MaterialTheme.typography.bodySmall)
+                // The one place the app carries this note.
                 Text(
-                    "Not a type-approved VDR or S-VDR under SOLAS. Personal record-keeping only.",
-                    style = MaterialTheme.typography.bodySmall,
+                    "A personal record. Not a type-approved VDR or S-VDR under SOLAS.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
                 )
             }
         }
@@ -137,7 +140,7 @@ private fun HowToScreen(onBack: () -> Unit) {
                 "Your own voyage recorder in your pocket. It saves where the ship was, the speed, heading and time, " +
                     "all offline: no internet, no SIM, no account.")
             HowToSection("Start and stop",
-                "1. Tap Start voyage. Allow Location and Notifications when asked.\n" +
+                "1. Tap Start voyage. Allow Location (choose Precise) and Notifications when asked.\n" +
                     "2. You can lock the screen. A notification shows it is recording.\n" +
                     "3. At the end, tap Stop voyage.")
             HowToSection("Mark an incident",
@@ -156,8 +159,6 @@ private fun HowToScreen(onBack: () -> Unit) {
                 "Free: recording always works. The first 30 days you can look back at everything; after that, " +
                     "you can look back at and export the last 24 hours or the current voyage.\n" +
                     "Pro (one payment): look back at and export all your voyages, forever.")
-            HowToSection("Please note",
-                "This is a personal record only. It is not a type-approved VDR or S-VDR under SOLAS and has no legal standing.")
         }
     }
 }

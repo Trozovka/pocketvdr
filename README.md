@@ -6,9 +6,6 @@ altitude for the whole voyage, using only the phone's GPS. No internet, no accou
 Use it for your own record: what happened before an incident, proof of your track for insurance, checking a
 passage afterwards, or simply knowing what really happened instead of relying on memory.
 
-**PocketVDR is not a type-approved VDR or S-VDR under SOLAS and has no legal standing as evidence.** It is a
-personal record-keeping tool only, not a replacement for certified equipment.
-
 **Recording never needs internet.** The free version does not even ask for internet permission, so it keeps
 working far out of signal range.
 
@@ -106,3 +103,5 @@ MIT -- see [LICENSE](LICENSE) for the full text.
 
 Copyright (c) 2026 John Winsome Munar. Original Author: John Winsome Munar. All derivative works must retain the
 [NOTICE](NOTICE) file's attribution. Not a fork of, or derived from, any other project's source.
+
+<sub>Note: A personal record. Not a type-approved VDR or S-VDR under SOLAS.</sub>
