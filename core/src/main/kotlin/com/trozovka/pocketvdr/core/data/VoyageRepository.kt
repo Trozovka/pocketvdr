@@ -28,4 +28,34 @@ class VoyageRepository(context: Context) {
     suspend fun deleteVoyage(voyage: VoyageEntity) {
         database.voyageDao().delete(voyage)
     }
+
+    // ---- the record by day (all recordings together)
+
+    fun observeDays(offsetMillis: Long): Flow<List<DaySummary>> = database.fixDao().observeDays(offsetMillis)
+
+    suspend fun fixesInRange(fromMillis: Long, toMillis: Long): List<FixEntity> = database.fixDao().getInRange(fromMillis, toMillis)
+
+    suspend fun fixCountInRange(fromMillis: Long, toMillis: Long): Int = database.fixDao().countInRange(fromMillis, toMillis)
+
+    suspend fun flagsInRange(fromMillis: Long, toMillis: Long): List<FlagEventEntity> = database.flagEventDao().getInRange(fromMillis, toMillis)
+
+    suspend fun firstFixMillis(): Long? = database.fixDao().firstMillis()
+
+    suspend fun deleteRange(fromMillis: Long, toMillis: Long) {
+        database.fixDao().deleteInRange(fromMillis, toMillis)
+        database.flagEventDao().deleteInRange(fromMillis, toMillis)
+    }
+
+    /** Positions and marked incidents older than [cutoffMillis] are removed (the "Keep" setting). */
+    suspend fun deleteOlderThan(cutoffMillis: Long) {
+        database.fixDao().deleteOlderThan(cutoffMillis)
+        database.flagEventDao().deleteOlderThan(cutoffMillis)
+    }
+
+    /** Clears the phone: every position and incident, and every finished recording. A recording in progress goes on. */
+    suspend fun deleteEverything() {
+        database.fixDao().deleteAll()
+        database.flagEventDao().deleteAll()
+        database.voyageDao().deleteEnded()
+    }
 }

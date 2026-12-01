@@ -50,6 +50,9 @@ import kotlinx.coroutines.delay
 fun MainScreen(
     onStartRequested: () -> Unit,
     onStopRequested: () -> Unit,
+    onStopAndDelete: () -> Unit = {},
+    onSendTrack: () -> Unit = {},
+    onSaveCopy: () -> Unit = {},
     onFlagTapped: () -> Unit,
     onNoteSaved: (flagId: Long, note: String) -> Unit,
     onViewVoyages: () -> Unit,
@@ -66,6 +69,7 @@ fun MainScreen(
     val loggingError by VoyageLoggerService.errorMessage.collectAsState()
 
     var showNoteDialog by remember { mutableStateOf(false) }
+    var showStopDialog by remember { mutableStateOf(false) }
     var noteText by remember { mutableStateOf("") }
     var statusMessage by remember { mutableStateOf("") }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -109,62 +113,75 @@ fun MainScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top,
         ) {
-            // First thing on the screen: what the app is and how to use it, in plain words.
-            // Hidden while recording so the live figures have the room.
             if (!isRunning) {
-                Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Your own voyage recorder", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                // First thing on the screen: what the app is, why, and the one button.
+                Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your own record of the voyage", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        "This phone records where the ship goes: position, speed and heading, every few seconds. " +
-                            "It works with no internet and no SIM, for as long as the voyage lasts.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        "Set it and forget it. Press the button when you join the ship. Press stop when you sign off.",
+                        style = MaterialTheme.typography.bodyLarge,
                     )
-                    Text("1. Tap Start voyage and allow Location (choose Precise).", style = MaterialTheme.typography.bodyMedium)
-                    Text("2. Lock the phone and keep it charged. It keeps recording.", style = MaterialTheme.typography.bodyMedium)
-                    Text("3. Tap Stop voyage. Then see the track and send it to OpenCPN or Google Earth.", style = MaterialTheme.typography.bodyMedium)
                 }
-            }
-
-            Text(if (isRunning) "Logging voyage" else "Not logging", style = MaterialTheme.typography.titleMedium)
-            Text("Fixes recorded: $fixCount", style = MaterialTheme.typography.bodyMedium)
-            if (isRunning && startTimeMillis != null) {
+                Button(onClick = onStartRequested, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
+                    Text("I HAVE JOINED THE SHIP: START RECORDING", fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 6.dp))
+                }
                 Text(
-                    "Elapsed: ${formatDurationShort(nowMillis - startTimeMillis!!)}",
+                    "Records position, speed, heading and time. Uses no mobile data.",
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 12.dp),
                 )
-            }
-            latestFix?.satellitesUsed?.let { satellites ->
-                Text("Satellites used: $satellites", style = MaterialTheme.typography.bodyMedium)
-            }
-            val fixForDisplay = latestFix
-            if (fixForDisplay != null) {
                 Text(
-                    "Last fix: ${formatLatLon(fixForDisplay.latitude, fixForDisplay.longitude)}",
+                    "Why: after an incident the first question is where the ship was, and when. If the ship's VDR data was not saved in time, " +
+                        "or the VDR was not working, you still have your own track.",
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
-            } else if (isRunning) {
-                Text("Acquiring GPS fix...", style = MaterialTheme.typography.bodyMedium)
-            }
+                OutlinedButton(onClick = onViewVoyages, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
+                    Text("Recorded days")
+                }
+            } else {
+                val days = startTimeMillis?.let { ((nowMillis - it) / 86_400_000L).toInt() } ?: 0
+                Text("RECORDING", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TealBar)
+                startTimeMillis?.let {
+                    Text(
+                        "since ${com.trozovka.pocketvdr.core.util.formatLocalTimestamp(it).dropLast(3)}" + if (days >= 1) " ($days day${if (days == 1) "" else "s"})" else "",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                val fixForDisplay = latestFix
+                if (fixForDisplay != null) {
+                    val age = ((nowMillis - fixForDisplay.timestampMillis) / 1000).coerceAtLeast(0)
+                    Text(
+                        "Last position ${if (age < 90) "$age seconds" else "${age / 60} minutes"} ago: ${formatLatLon(fixForDisplay.latitude, fixForDisplay.longitude)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                } else {
+                    Text("Waiting for the first GPS position. Near a window or on deck is best.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                }
 
-            if (isRunning) {
                 Button(
                     onClick = onFlagTapped,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
                 ) {
-                    Text("MARK INCIDENT", color = Color.White)
+                    Text("MARK AN INCIDENT NOW", color = Color.White, fontWeight = FontWeight.Bold)
                 }
-                OutlinedButton(onClick = onStopRequested, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    Text("Stop voyage")
+                Button(onClick = onSendTrack, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    Text("SEND THE TRACK TO OPENCPN OR GOOGLE EARTH", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-            } else {
-                Button(onClick = onStartRequested, modifier = Modifier.fillMaxWidth().padding(top = 24.dp)) {
-                    Text("Start voyage")
+                OutlinedButton(onClick = onViewVoyages, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    Text("Recorded days")
                 }
-            }
-
-            OutlinedButton(onClick = onViewVoyages, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                Text("Past voyages: view and export")
+                Text(
+                    "If the ship's VDR data was not saved in time, or the VDR was not working: you have your own track. " +
+                        "Open it in OpenCPN or Google Earth.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+                TextButton(onClick = { showStopDialog = true }, modifier = Modifier.padding(top = 16.dp)) {
+                    Text("I am leaving the ship: stop recording")
+                }
             }
 
             permissionMessage?.let { message ->
@@ -200,6 +217,27 @@ fun MainScreen(
             }
         }
         }
+    }
+
+    if (showStopDialog) {
+        AlertDialog(
+            onDismissRequest = { showStopDialog = false },
+            title = { Text("Stop recording and clear this phone?") },
+            text = { Text("This stops recording and deletes all recorded days from the phone. Claims and questions can come months after you sign off: save a copy first if you may need the record.") },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    Button(onClick = {
+                        showStopDialog = false
+                        onSaveCopy()
+                    }) { Text("Save a copy first") }
+                    TextButton(onClick = {
+                        showStopDialog = false
+                        onStopAndDelete()
+                    }) { Text("Stop and delete") }
+                    TextButton(onClick = { showStopDialog = false }) { Text("Cancel") }
+                }
+            },
+        )
     }
 
     if (showNoteDialog) {

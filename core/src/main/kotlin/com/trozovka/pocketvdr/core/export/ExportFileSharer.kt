@@ -26,6 +26,6 @@ object ExportFileSharer {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        return Intent.createChooser(sendIntent, "Export voyage")
+        return Intent.createChooser(sendIntent, "Send the track")
     }
 }

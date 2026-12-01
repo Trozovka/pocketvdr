@@ -62,7 +62,7 @@ class VoyageLoggerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                stopLogging()
+                stopLogging(wipe = intent.getBooleanExtra(EXTRA_WIPE, false))
                 return START_NOT_STICKY
             }
             ACTION_FLAG -> {
@@ -102,12 +102,15 @@ class VoyageLoggerService : Service() {
         val intervalMillis = preferences.logIntervalSeconds * 1000L
 
         _isRunning.value = true
-        _fixCount.value = 0
 
         scope.launch {
             try {
-                val startTimeMillis = System.currentTimeMillis()
-                val voyageId = database.voyageDao().insert(VoyageEntity(startTimeMillis = startTimeMillis))
+                // Set and forget: if a recording was already going (the phone restarted, or
+                // Android stopped the app), carry on with it instead of starting a new one.
+                val resumed = database.voyageDao().getActiveVoyage()
+                val startTimeMillis = resumed?.startTimeMillis ?: System.currentTimeMillis()
+                val voyageId = resumed?.id ?: database.voyageDao().insert(VoyageEntity(startTimeMillis = startTimeMillis))
+                _fixCount.value = if (resumed != null) database.fixDao().countAll() else 0
                 activeVoyageId = voyageId
                 _activeVoyageId.value = voyageId
                 _startTimeMillis.value = startTimeMillis
@@ -122,9 +125,15 @@ class VoyageLoggerService : Service() {
                 }
 
                 flushJob = launch {
+                    var sinceTidy = TIDY_INTERVAL_MILLIS // tidy once at the start, then hourly
                     while (isActive) {
                         delay(FLUSH_INTERVAL_MILLIS)
                         flush()
+                        sinceTidy += FLUSH_INTERVAL_MILLIS
+                        if (sinceTidy >= TIDY_INTERVAL_MILLIS) {
+                            sinceTidy = 0
+                            tidyOldDays()
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -175,7 +184,21 @@ class VoyageLoggerService : Service() {
         }
     }
 
-    private fun stopLogging() {
+    /** The "Keep" setting: days older than the chosen number delete themselves. 0 = keep every day. */
+    private suspend fun tidyOldDays() {
+        val keepDays = AppPreferences(applicationContext).keepDays
+        if (keepDays <= 0) return
+        try {
+            val cutoff = System.currentTimeMillis() - keepDays * 86_400_000L
+            database.fixDao().deleteOlderThan(cutoff)
+            database.flagEventDao().deleteOlderThan(cutoff)
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not tidy old days", e)
+        }
+    }
+
+    /** [wipe]: signing off: after stopping, every recorded position and incident is deleted from the phone. */
+    private fun stopLogging(wipe: Boolean = false) {
         scope.launch {
             flushJob?.cancel()
             if (::locationSource.isInitialized) locationSource.stop()
@@ -188,6 +211,16 @@ class VoyageLoggerService : Service() {
                 }
             }
 
+            if (wipe) {
+                try {
+                    database.fixDao().deleteAll()
+                    database.flagEventDao().deleteAll()
+                    database.voyageDao().deleteEnded()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Could not clear the record", e)
+                }
+                _fixCount.value = 0
+            }
             wakeLock.release()
             activeVoyageId = -1L
             _isRunning.value = false
@@ -205,8 +238,8 @@ class VoyageLoggerService : Service() {
         }
 
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("PocketVDR logging voyage")
-            .setContentText("Recording position locally -- no network involved")
+            .setContentTitle("PocketVDR is recording the voyage")
+            .setContentText("Leave it running. No internet is used.")
             .setSmallIcon(com.trozovka.pocketvdr.core.R.drawable.ic_notification)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -232,6 +265,8 @@ class VoyageLoggerService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val FLUSH_INTERVAL_MILLIS = 30_000L
         private const val FLUSH_BATCH_SIZE = 20
+        private const val TIDY_INTERVAL_MILLIS = 3_600_000L
+        const val EXTRA_WIPE = "extra_wipe"
         const val ACTION_STOP = "com.trozovka.pocketvdr.core.action.STOP"
         const val ACTION_FLAG = "com.trozovka.pocketvdr.core.action.FLAG"
         const val EXTRA_NOTE = "extra_note"

@@ -1,13 +1,12 @@
 # PocketVDR Free
 
-A personal voyage data recorder on your Android phone. It records position, time, speed, heading and
-altitude for the whole voyage, using only the phone's GPS. No internet, no account.
+**Your own record of the voyage, always running.** Switch it on when you join the ship and forget it. Your
+Android phone records the ship's position, speed, heading and the time, with no internet and no SIM, for as
+long as you are on board.
 
-Use it for your own record: what happened before an incident, proof of your track for insurance, checking a
-passage afterwards, or simply knowing what really happened instead of relying on memory.
-
-**Recording never needs internet.** The free version does not even ask for internet permission, so it keeps
-working far out of signal range.
+**Why it matters.** After an incident the first question is where the ship was, and when. If the ship's VDR
+data was not saved in time, or the VDR was not working, you still have your own track with exact times. You
+can mark the moment of an incident with one tap, and open the track in OpenCPN or Google Earth.
 
 Made by **John Winsome Munar**, Master Mariner ([github.com/Trozovka](https://github.com/Trozovka)).
 
@@ -23,35 +22,45 @@ Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, 
 |---|---|---|
 | ![Idle](gumroad-assets/01_free_main_idle.png) | ![Logging](gumroad-assets/02_free_main_logging.png) | ![Review](gumroad-assets/04_free_review.png) |
 
+### How to use it
+
+1. **When you join the ship:** tap **I HAVE JOINED THE SHIP: START RECORDING**. Allow Location (choose
+   Precise) and Notifications, and allow the battery exemption so Android does not stop the app.
+2. **Forget it.** Lock the phone and use it as usual. If the phone is switched off and on, recording starts
+   again by itself.
+3. **If something happens:** tap **MARK AN INCIDENT NOW**. The exact time and position are saved. You can add
+   a short note.
+4. **To see the track:** tap **SEND THE TRACK TO OPENCPN OR GOOGLE EARTH** and choose the last 12 hours,
+   24 hours or 2 days.
+5. **When you sign off:** tap **I am leaving the ship: stop recording**. It stops and clears the phone. Tap
+   **Save a copy first** if you may need the record later.
+
 ### What it does
 
-- Records position, UTC time, speed, heading, altitude and satellites used, every 7 seconds
-  (5 to 60 seconds in Settings).
-- Keeps recording with the screen locked (after you allow the battery exemption).
-- While recording: number of fixes, voyage time, satellites and current position.
-- A big **Mark Incident** button: tags the current position and time, with an optional short note
-  (near miss, weather, engine trouble), easy to find later.
-- Start and stop voyages; a list of past voyages to reopen or delete.
-- Review screen: your track drawn on a simple offline plot, a timeline slider, and a list of marked events.
-- Positions shown as `xx.xxxxx N/S, yyy.yyyyy E/W`.
-- Export any time range (or the whole voyage) as GPX or NMEA 0183 (for OpenCPN, Google Earth, chart
-  plotters) or as a plain text log anyone can open in Notepad (for an insurer or surveyor).
-- First 30 days: full review and export of all history. After that recording stays unlimited forever;
-  review and export cover the last 24 hours or the current voyage. Pro removes that limit.
+- Saves position, UTC time, speed, heading and satellites used, every 30 seconds (5 to 120 seconds in
+  Settings).
+- Uses no mobile data. Recording needs no internet at all.
+- Three ways to send the track: **Open in OpenCPN** (GPX file), **Open in Google Earth** (KML file),
+  **Position list for Excel** (CSV file).
+- **Recorded days:** one line for each day. Send a day, delete a day, or delete all.
+- **Keep** (in Settings): all days, or the last 30 days, 7 days or 24 hours. Older days delete themselves.
+- First 30 days: every day can be sent. After that, recording stays unlimited; the free version sends the
+  last 24 hours. Pro sends any day and the whole record.
+- No account, no ads.
 
 ### Install (no building needed)
 
-Coming soon to Google Play. Until then, install the APK:
+Google Play: in closed testing, not yet open to the public. Until then, install the APK:
 
 1. Download it from **[GitHub Releases](https://github.com/Trozovka/pocketvdr-free/releases)** or
    **[Gumroad](https://trozovka.gumroad.com/l/pocketvdr-free)** (free).
 2. Open it on the phone. Android asks you to allow installs from this source the first time. That is normal
    for apps installed outside Google Play.
-3. Open the app, allow location, allow the battery exemption, and tap **Start voyage**.
+3. Open the app and follow "How to use it" above.
 
 ### Pro version
 
-**PocketVDR Pro** lets you review and export every voyage you ever recorded, not only the last 24 hours.
+**PocketVDR Pro** sends any recorded day and the whole record, not only the last 24 hours.
 Price and download: **[trozovka.gumroad.com/l/pocketvdr-pro](https://trozovka.gumroad.com/l/pocketvdr-pro)**.
 The Pro source is private. This repo has the full source of the free version under the MIT license.
 

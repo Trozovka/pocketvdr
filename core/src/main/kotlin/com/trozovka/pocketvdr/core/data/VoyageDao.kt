@@ -27,4 +27,8 @@ interface VoyageDao {
 
     @Query("SELECT * FROM voyages WHERE endTimeMillis IS NULL LIMIT 1")
     suspend fun getActiveVoyage(): VoyageEntity?
+
+    /** Finished recordings only: the one in progress is kept. */
+    @Query("DELETE FROM voyages WHERE endTimeMillis IS NOT NULL")
+    suspend fun deleteEnded()
 }

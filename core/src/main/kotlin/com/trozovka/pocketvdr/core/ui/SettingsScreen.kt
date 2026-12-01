@@ -92,9 +92,31 @@ fun SettingsScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "Takes effect on the next voyage you start.",
+                    "How often a position is saved. 30 seconds is right for a ship. It takes effect the next time recording starts.",
                     style = MaterialTheme.typography.bodySmall,
                 )
+
+                Text("Keep", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 24.dp))
+                Text(
+                    "How much of the record stays on the phone. Older days delete themselves.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                var keepDays by remember { mutableIntStateOf(preferences.keepDays) }
+                AppPreferences.KEEP_CHOICES.forEach { (days, label) ->
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            keepDays = days
+                            preferences.keepDays = days
+                        },
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(selected = keepDays == days, onClick = {
+                            keepDays = days
+                            preferences.keepDays = days
+                        })
+                        Text(label)
+                    }
+                }
 
                 EntitlementHost.current().SettingsExtras()
 
@@ -137,24 +159,32 @@ private fun HowToScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HowToSection("What it is",
-                "Your own voyage recorder in your pocket. It saves where the ship was, the speed, heading and time, " +
-                    "all offline: no internet, no SIM, no account.")
-            HowToSection("Start and stop",
-                "1. Tap Start voyage. Allow Location (choose Precise) and Notifications when asked.\n" +
-                    "2. You can lock the screen. A notification shows it is recording.\n" +
-                    "3. At the end, tap Stop voyage.")
-            HowToSection("Mark an incident",
-                "Something happened (near miss, damage, heavy weather)? Tap MARK INCIDENT. " +
-                    "It saves the exact time and position. You can add a short note.")
-            HowToSection("Look back and share",
-                "View past voyages > pick a voyage to see the track and the marked incidents. " +
-                    "Export to GPX (for OpenCPN or Google Earth), NMEA, or a plain text log.")
-            HowToSection("Settings",
-                "Log interval = how often a position is saved. Shorter gives more detail, longer saves battery. " +
-                    "It applies to the next voyage.")
+                "Your own record of the voyage. The phone saves the ship's position, speed, heading and the time, " +
+                    "with no internet, no SIM and no account. Set it and forget it.")
+            HowToSection("Why",
+                "After an incident the first question is where the ship was, and when. If the ship's VDR data was not saved in time, " +
+                    "or the VDR was not working, you still have your own track.")
+            HowToSection("When you join the ship",
+                "1. Tap I HAVE JOINED THE SHIP: START RECORDING.\n" +
+                    "2. Allow Location and choose Precise. Allow Notifications. When the phone asks about the battery, choose Allow, so Android does not stop the app.\n" +
+                    "3. That is all. You can lock the phone and use it as usual. If the phone is switched off and on, recording starts again by itself.")
+            HowToSection("If something happens",
+                "Tap MARK AN INCIDENT NOW. The exact time and position are saved. You can add a short note.")
+            HowToSection("Looking at the track",
+                "Tap SEND THE TRACK TO OPENCPN OR GOOGLE EARTH. Choose the last 12 hours, 24 hours or 2 days.\n" +
+                    "Open in OpenCPN makes a GPX file: in OpenCPN use Route and Mark Manager, Tracks, Import GPX.\n" +
+                    "Open in Google Earth makes a KML file.\n" +
+                    "Position list for Excel makes a CSV file with every position and time.\n" +
+                    "For one chosen day, open Recorded days and tap the share arrow beside it.")
+            HowToSection("Recorded days",
+                "One line for each day. The bin deletes that day. Delete all recorded days clears the phone. " +
+                    "In Settings, Keep decides how much stays: all days, or the last 30 days, 7 days or 24 hours.")
+            HowToSection("When you sign off",
+                "Tap I am leaving the ship: stop recording. It stops and deletes the record from the phone. " +
+                    "Tap Save a copy first if you may need the record later.")
             HowToSection("Tips",
-                "Keep the phone charged. Turn off battery saver for this app so Android does not stop it. " +
-                    "GPS works best near a window or outside.")
+                "GPS needs a view of the sky: a cabin with a window is usually enough. " +
+                    "Do not put the app to sleep in the phone's battery settings.")
             HowToSection("Free and Pro",
                 "Free: recording always works. The first 30 days you can look back at everything; after that, " +
                     "you can look back at and export the last 24 hours or the current voyage.\n" +
