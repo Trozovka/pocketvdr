@@ -12,17 +12,21 @@ personal record-keeping tool only, not a replacement for certified equipment.
 **Recording never needs internet.** The free version does not even ask for internet permission, so it keeps
 working far out of signal range.
 
-Made by **[Trozovka](https://github.com/Trozovka) (John Winsome Munar)**, Master Mariner.
+Made by **John Winsome Munar**, Master Mariner ([github.com/Trozovka](https://github.com/Trozovka)).
 
 Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, Android, ship, seafarers, incident record, OpenCPN.
 
-## Screenshots
+---
+
+## For seafarers
+
+### Screenshots
 
 | Idle | Recording | Review |
 |---|---|---|
 | ![Idle](gumroad-assets/01_free_main_idle.png) | ![Logging](gumroad-assets/02_free_main_logging.png) | ![Review](gumroad-assets/04_free_review.png) |
 
-## What it does
+### What it does
 
 - Records position, UTC time, speed, heading, altitude and satellites used, every 7 seconds
   (5 to 60 seconds in Settings).
@@ -38,7 +42,7 @@ Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, 
 - First 30 days: full review and export of all history. After that recording stays unlimited forever;
   review and export cover the last 24 hours or the current voyage. Pro removes that limit.
 
-## Install (no building needed)
+### Install (no building needed)
 
 Coming soon to Google Play. Until then, install the APK:
 
@@ -48,7 +52,7 @@ Coming soon to Google Play. Until then, install the APK:
    for apps installed outside Google Play.
 3. Open the app, allow location, allow the battery exemption, and tap **Start voyage**.
 
-## Pro version
+### Pro version
 
 **PocketVDR Pro** lets you review and export every voyage you ever recorded, not only the last 24 hours.
 Price and download: **[trozovka.gumroad.com/l/pocketvdr-pro](https://trozovka.gumroad.com/l/pocketvdr-pro)**.
