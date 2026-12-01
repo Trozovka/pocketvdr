@@ -32,6 +32,20 @@ class TrackFilesTest {
         javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(kml.byteInputStream())
     }
 
+    /** Writes sample files (Manila Bay towards Corregidor, 2 hours) to try in Google Earth and OpenCPN. */
+    @Test
+    fun writeSampleFiles() {
+        val fixes = List(240) { i ->
+            FixEntity(voyageId = 1, timestampMillis = t0 + i * 30_000L, latitude = 14.55 - i * 0.00075, longitude = 120.90 - i * 0.00125, speedMetersPerSecond = 6.2f, headingDegrees = 238f, satellitesUsed = 12)
+        }
+        val flags = listOf(FlagEventEntity(voyageId = 1, timestampMillis = t0 + 3_600_000L, latitude = fixes[120].latitude, longitude = fixes[120].longitude, note = "Sample incident: fishing boat crossed close ahead"))
+        val dir = java.io.File("build/sample-track").apply { mkdirs() }
+        java.io.File(dir, "PocketVDR_sample.kml").writeText(KmlExporter.build("PocketVDR sample", fixes, flags))
+        java.io.File(dir, "PocketVDR_sample.gpx").writeText(GpxExporter.build("PocketVDR sample", fixes, flags))
+        java.io.File(dir, "PocketVDR_sample.csv").writeText(CsvExporter.build(fixes, flags))
+        assertTrue(java.io.File(dir, "PocketVDR_sample.kml").length() > 5000)
+    }
+
     @Test
     fun kmlWithNoPositionsIsStillAValidFile() {
         val kml = KmlExporter.build("empty", emptyList(), emptyList())
