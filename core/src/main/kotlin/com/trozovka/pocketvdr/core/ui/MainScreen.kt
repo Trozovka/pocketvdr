@@ -131,8 +131,8 @@ fun MainScreen(
                     modifier = Modifier.padding(top = 12.dp),
                 )
                 Text(
-                    "Why: after an incident the first question is where the ship was, and when. If the ship's VDR data was not saved in time, " +
-                        "or the VDR was not working, you still have your own track.",
+                    "Why: after an incident the first question is where the ship was, and when. You then have your own track with exact times, " +
+                        "beside the ship's own records.",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 8.dp),
                 )
@@ -174,7 +174,7 @@ fun MainScreen(
                     Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
                 Text(
-                    "If the ship's VDR data was not saved in time, or the VDR was not working: you have your own track. " +
+                    "You have your own track with exact times, beside the ship's own records. " +
                         "Open it in OpenCPN or Google Earth.",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 16.dp),

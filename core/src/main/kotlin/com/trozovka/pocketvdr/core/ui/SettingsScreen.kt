@@ -162,8 +162,8 @@ private fun HowToScreen(onBack: () -> Unit) {
                 "Your own record of the voyage. The phone saves the ship's position, speed, heading and the time, " +
                     "with no internet, no SIM and no account. Set it and forget it.")
             HowToSection("Why",
-                "After an incident the first question is where the ship was, and when. If the ship's VDR data was not saved in time, " +
-                    "or the VDR was not working, you still have your own track.")
+                "After an incident the first question is where the ship was, and when. You then have your own track with exact times, " +
+                        "beside the ship's own records.")
             HowToSection("When you join the ship",
                 "1. Tap I HAVE JOINED THE SHIP: START RECORDING.\n" +
                     "2. Allow Location and choose Precise. Allow Notifications. When the phone asks about the battery, choose Allow, so Android does not stop the app.\n" +

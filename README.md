@@ -4,8 +4,7 @@
 Android phone records the ship's position, speed, heading and the time, with no internet and no SIM, for as
 long as you are on board.
 
-**Why it matters.** After an incident the first question is where the ship was, and when. If the ship's VDR
-data was not saved in time, or the VDR was not working, you still have your own track with exact times. You
+**Why it matters.** After an incident the first question is where the ship was, and when. You then have your own track with exact times, beside the ship's own records. You
 can mark the moment of an incident with one tap, and open the track in OpenCPN or Google Earth.
 
 Made by **John Winsome Munar**, Master Mariner ([github.com/Trozovka](https://github.com/Trozovka)).
