@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -94,7 +97,7 @@ fun MainScreen(
 
     Surface(modifier = Modifier.fillMaxSize()) {
         // safeDrawingPadding: newer Android draws apps under the status/navigation bars (edge-to-edge).
-        Column(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
+        Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().sideCutoutPadding()) {
         // Header: app name centered and bold, version small below, Settings gear on the right.
         Box(modifier = Modifier.fillMaxWidth().background(TealBar).statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
             Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -105,15 +108,7 @@ fun MainScreen(
                 Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
             }
         }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top,
-        ) {
-            if (!isRunning) {
+        val joinWords: @Composable () -> Unit = {
                 // First thing on the screen: what the app is, why, and the one button.
                 Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your own record of the voyage", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -122,9 +117,13 @@ fun MainScreen(
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
+        }
+        val joinStart: @Composable () -> Unit = {
                 Button(onClick = onStartRequested, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
                     Text("I HAVE JOINED THE SHIP: START RECORDING", fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 6.dp))
                 }
+        }
+        val joinMore: @Composable () -> Unit = {
                 Text(
                     "Records position, speed, heading and time. Uses no mobile data.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -136,10 +135,13 @@ fun MainScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+        }
+        val joinDays: @Composable () -> Unit = {
                 Button(onClick = onViewVoyages, colors = ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
                     Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
-            } else {
+        }
+        val recStatus: @Composable () -> Unit = {
                 val days = startTimeMillis?.let { ((nowMillis - it) / 86_400_000L).toInt() } ?: 0
                 Text("RECORDING", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = RecordingGreen)
                 startTimeMillis?.let {
@@ -160,6 +162,8 @@ fun MainScreen(
                     Text("Waiting for the first GPS position. Near a window or on deck is best.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 }
 
+        }
+        val recButtons: @Composable () -> Unit = {
                 Button(
                     onClick = onFlagTapped,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -173,12 +177,16 @@ fun MainScreen(
                 Button(onClick = onViewVoyages, colors = ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
+        }
+        val recMore: @Composable () -> Unit = {
                 Text(
                     "You have your own track with exact times, beside the ship's own records. " +
                         "Open it in OpenCPN or Google Earth.",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 16.dp),
                 )
+        }
+        val recStop: @Composable () -> Unit = {
                 OutlinedButton(
                     onClick = { showStopDialog = true },
                     border = androidx.compose.foundation.BorderStroke(2.dp, Orange),
@@ -186,8 +194,8 @@ fun MainScreen(
                 ) {
                     Text("I am leaving the ship: stop recording", color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-            }
-
+        }
+        val notes: @Composable () -> Unit = {
             permissionMessage?.let { message ->
                 Text(
                     message,
@@ -219,6 +227,37 @@ fun MainScreen(
                     Text("Dismiss")
                 }
             }
+        }
+        val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+        if (cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp >= 560) {
+            // Phone held sideways: the words on the left, the buttons on the right.
+            androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 16.dp, end = 12.dp, bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (!isRunning) { joinWords(); joinMore() } else { recStatus(); recMore() }
+                }
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, top = 0.dp, end = 24.dp, bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (!isRunning) { joinStart(); joinDays() } else { recButtons(); recStop() }
+                    notes()
+                }
+            }
+        } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top,
+        ) {
+            if (!isRunning) { joinWords(); joinStart(); joinMore(); joinDays() } else { recStatus(); recButtons(); recMore(); recStop() }
+            notes()
+        }
         }
         }
     }
@@ -279,3 +318,11 @@ fun MainScreen(
         )
     }
 }
+
+/** Keeps the page clear of the camera cut-out when the phone is held sideways. The top is left alone. */
+@Composable
+private fun Modifier.sideCutoutPadding(): Modifier = this.then(
+    Modifier.windowInsetsPadding(
+        androidx.compose.foundation.layout.WindowInsets.displayCutout.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal),
+    ),
+)
