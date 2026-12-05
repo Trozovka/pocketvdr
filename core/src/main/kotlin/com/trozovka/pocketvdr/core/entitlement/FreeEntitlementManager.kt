@@ -33,7 +33,7 @@ class FreeEntitlementManager(context: Context) : EntitlementManager {
             val remainingDays = (remainingMillis / MILLIS_PER_DAY).toInt() + 1
             return "First 30 days: every recorded day can be sent. $remainingDays day${if (remainingDays == 1) "" else "s"} left."
         }
-        return "Free version: recording has no limit. The last 24 hours can be sent. Pro sends any day."
+        return "Free: recording has no limit. The last 24 hours can be sent. Pro sends any day."
     }
 
     companion object {

@@ -57,7 +57,7 @@ class PlayEntitlementManager(
     private val purchasesUpdatedListener = PurchasesUpdatedListener { result, _ ->
         lastMessage = when (result.responseCode) {
             BillingClient.BillingResponseCode.OK -> "Thank you! Pro is being unlocked."
-            BillingClient.BillingResponseCode.USER_CANCELED -> "Purchase cancelled. The free version keeps working."
+            BillingClient.BillingResponseCode.USER_CANCELED -> "Purchase cancelled. The app keeps working as before."
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> "You already own Pro. It is unlocked."
             BillingClient.BillingResponseCode.ITEM_UNAVAILABLE -> "Pro is not available for your Google account or country yet."
             else -> "Google Play could not finish the purchase (code ${result.responseCode}). Please try again later."

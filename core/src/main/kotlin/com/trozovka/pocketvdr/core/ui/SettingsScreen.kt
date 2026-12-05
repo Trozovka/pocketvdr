@@ -72,7 +72,6 @@ fun SettingsScreen(onBack: () -> Unit) {
             Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().clickable { showHowTo = true }.padding(vertical = 8.dp)) {
                     Text("How to use", fontWeight = FontWeight.Bold)
-                    Text("Step by step, in simple English", style = MaterialTheme.typography.bodySmall)
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 Text(statusMessage, style = MaterialTheme.typography.bodyMedium)

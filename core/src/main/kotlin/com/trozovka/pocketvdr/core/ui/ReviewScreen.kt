@@ -101,8 +101,8 @@ fun ReviewScreen(voyageId: Long, onBack: () -> Unit, onVoyageDeleted: () -> Unit
             Column(modifier = Modifier.fillMaxSize()) {
                 if (locked) {
                     Text(
-                        "This voyage is older than the last 24 hours. Upgrade to PocketVDR Pro to review " +
-                            "and export your full voyage history -- logging itself is always free and unlimited.",
+                        "This voyage is older than the last 24 hours. The Pro unlock lets you review " +
+                            "and export your full voyage history. Recording itself is always free and has no limit.",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(16.dp),
                     )

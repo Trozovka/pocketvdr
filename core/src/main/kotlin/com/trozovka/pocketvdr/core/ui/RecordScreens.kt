@@ -253,7 +253,7 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
             }
             if (locked) {
                 Text(
-                    "The free version sends the last 24 hours. Pro sends any day and the whole record.",
+                    "Free sends the last 24 hours. Pro sends any day and the whole record.",
                     color = MaterialTheme.colorScheme.error,
                 )
             }
