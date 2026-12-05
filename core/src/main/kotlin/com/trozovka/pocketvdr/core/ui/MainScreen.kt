@@ -232,11 +232,18 @@ fun MainScreen(
         if (cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp >= 560) {
             // Phone held sideways: the words on the left, the buttons on the right.
             androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 16.dp, end = 12.dp, bottom = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (!isRunning) { joinWords(); joinMore() } else { recStatus(); recMore() }
+                androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                    val room = maxHeight - 32.dp
+                    Column(
+                        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 16.dp, end = 12.dp, bottom = 16.dp),
+                    ) {
+                        // The drawing shows only when it fits without scrolling.
+                        DrawingIfRoom(room) {
+                            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (!isRunning) { joinWords(); joinMore() } else { recStatus(); recMore() }
+                            }
+                        }
+                    }
                 }
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, top = 0.dp, end = 24.dp, bottom = 16.dp),
@@ -255,6 +262,7 @@ fun MainScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top,
         ) {
+            MainDrawing()
             if (!isRunning) { joinWords(); joinStart(); joinMore(); joinDays() } else { recStatus(); recButtons(); recMore(); recStop() }
             notes()
         }
