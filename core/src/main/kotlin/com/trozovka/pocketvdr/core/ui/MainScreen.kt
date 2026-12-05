@@ -60,6 +60,7 @@ fun MainScreen(
     onNoteSaved: (flagId: Long, note: String) -> Unit,
     onViewVoyages: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHowTo: () -> Unit = {},
     permissionMessage: String? = null,
     onDismissPermissionMessage: () -> Unit = {},
 ) {
@@ -109,36 +110,27 @@ fun MainScreen(
             }
         }
         val joinWords: @Composable () -> Unit = {
-                // First thing on the screen: what the app is, why, and the one button.
+                // First thing on the screen: what the app is, in one sentence. The rest is in How to use.
                 Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your own record of the voyage", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Set it and forget it. Press the button when you join the ship. Press stop when you sign off.",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+                    Text("The phone saves the ship's position and time, offline.", style = MaterialTheme.typography.bodyLarge)
                 }
         }
         val joinStart: @Composable () -> Unit = {
-                Button(onClick = onStartRequested, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
+                Button(onClick = onStartRequested, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                     Text("I HAVE JOINED THE SHIP: START RECORDING", fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 6.dp))
                 }
-        }
-        val joinMore: @Composable () -> Unit = {
-                Text(
-                    "Records position, speed, heading and time. Uses no mobile data.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                Text(
-                    "Why: after an incident the first question is where the ship was, and when. You then have your own track with exact times, " +
-                        "beside the ship's own records.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                // The status, right under the button.
+                Text("Not recording", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
         val joinDays: @Composable () -> Unit = {
-                Button(onClick = onViewVoyages, colors = ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
+                Button(onClick = onViewVoyages, colors = ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                     Text("Recorded days", fontWeight = FontWeight.Bold)
+                }
+        }
+        val howTo: @Composable () -> Unit = {
+                TextButton(onClick = onOpenHowTo) {
+                    Text("How to use", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                 }
         }
         val recStatus: @Composable () -> Unit = {
@@ -178,19 +170,11 @@ fun MainScreen(
                     Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
         }
-        val recMore: @Composable () -> Unit = {
-                Text(
-                    "You have your own track with exact times, beside the ship's own records. " +
-                        "Open it in OpenCPN or Google Earth.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-        }
         val recStop: @Composable () -> Unit = {
                 OutlinedButton(
                     onClick = { showStopDialog = true },
                     border = androidx.compose.foundation.BorderStroke(2.dp, Orange),
-                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
                 ) {
                     Text("I am leaving the ship: stop recording", color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
@@ -212,7 +196,8 @@ fun MainScreen(
                 Text(
                     statusMessage,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
 
@@ -240,7 +225,8 @@ fun MainScreen(
                         // The drawing shows only when it fits without scrolling.
                         DrawingIfRoom(room) {
                             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (!isRunning) { joinWords(); joinMore() } else { recStatus(); recMore() }
+                                if (!isRunning) joinWords() else recStatus()
+                                howTo()
                             }
                         }
                     }
@@ -258,12 +244,14 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top,
         ) {
+            // Upright: drawing, one sentence, the button, the status. The rest is in How to use.
             MainDrawing()
-            if (!isRunning) { joinWords(); joinStart(); joinMore(); joinDays() } else { recStatus(); recButtons(); recMore(); recStop() }
+            if (!isRunning) { joinWords(); joinStart(); joinDays() } else { recStatus(); recButtons(); recStop() }
+            howTo()
             notes()
         }
         }

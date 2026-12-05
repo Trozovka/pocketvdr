@@ -75,8 +75,12 @@ class MainActivity : ComponentActivity() {
             TrozovkaTheme {
                 var screen by remember { mutableStateOf<Screen>(Screen.Main) }
                 BackHandler(enabled = screen != Screen.Main) { screen = Screen.Main }
+                // How to use, opened from the first page. (Settings opens its own.)
+                var showHowTo by remember { mutableStateOf(false) }
 
-                when (val current = screen) {
+                if (showHowTo) {
+                    com.trozovka.pocketvdr.core.ui.HowToScreen(onBack = { showHowTo = false })
+                } else when (val current = screen) {
                     is Screen.Main -> MainScreen(
                         onStartRequested = {
                             permissionMessage = null
@@ -99,6 +103,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onViewVoyages = { screen = Screen.Days },
                         onOpenSettings = { screen = Screen.Settings },
+                        onOpenHowTo = { showHowTo = true },
                     )
                     is Screen.Days -> DaysScreen(
                         onBack = { screen = Screen.Main },

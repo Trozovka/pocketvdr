@@ -142,10 +142,88 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 }
 
+/** The How to use page: cards swiped sideways. Opened from the first page and from Settings. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HowToScreen(onBack: () -> Unit) {
+fun HowToScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
+    val cards = listOf(
+        HowToCard(
+            "Your own record of the voyage",
+            listOf(
+                "The phone saves the ship's position, speed, heading and the time, with no internet, no SIM and no account. Set it and forget it.",
+                "Why: after an incident the first question is where the ship was, and when. You then have your own track with exact times, beside the ship's own records.",
+            ),
+        ),
+        HowToCard("When you join the ship", listOf("Tap I HAVE JOINED THE SHIP: START RECORDING."), number = 1),
+        HowToCard(
+            "Allow what the phone asks",
+            listOf(
+                "Allow Location and choose Precise.",
+                "Allow Notifications.",
+                "When the phone asks about the battery, choose Allow, so Android does not stop the app.",
+            ),
+            number = 2,
+        ),
+        HowToCard(
+            "That is all",
+            listOf(
+                "You can lock the phone and use it as usual.",
+                "If the phone is switched off and on, recording starts again by itself.",
+            ),
+            number = 3,
+        ),
+        HowToCard(
+            "If something happens",
+            listOf("Tap MARK AN INCIDENT NOW.", "The exact time and position are saved. You can add a short note."),
+        ),
+        HowToCard(
+            "Looking at the track",
+            listOf(
+                "Tap SEND THE TRACK TO OPENCPN OR GOOGLE EARTH.",
+                "Choose the last 12 hours, 24 hours or 2 days.",
+                "For one chosen day, open Recorded days and tap the share arrow beside it.",
+            ),
+        ),
+        HowToCard(
+            "The three files",
+            listOf(
+                "Open in OpenCPN makes a GPX file: in OpenCPN use Route and Mark Manager, Tracks, Import GPX.",
+                "Open in Google Earth makes a KML file.",
+                "Position list for Excel makes a CSV file with every position and time.",
+            ),
+        ),
+        HowToCard(
+            "Recorded days",
+            listOf(
+                "One line for each day. The bin deletes that day.",
+                "Delete all recorded days clears the phone.",
+                "In Settings, Keep decides how much stays: all days, or the last 30 days, 7 days or 24 hours.",
+            ),
+        ),
+        HowToCard(
+            "When you sign off",
+            listOf(
+                "Tap I am leaving the ship: stop recording. It stops and deletes the record from the phone.",
+                "Tap Save a copy first if you may need the record later.",
+            ),
+        ),
+        HowToCard(
+            "Tips",
+            listOf(
+                "GPS needs a view of the sky: a cabin with a window is usually enough.",
+                "Do not put the app to sleep in the phone's battery settings.",
+            ),
+        ),
+        HowToCard(
+            "Free and Pro",
+            listOf(
+                "Free: recording always works. The first 30 days you can look back at everything; after that, " +
+                    "you can look back at and export the last 24 hours or the current voyage.",
+                "Pro (one payment): look back at and export all your voyages, forever.",
+            ),
+        ),
+    )
     Scaffold(
         topBar = {
             TopAppBar(
@@ -155,49 +233,6 @@ private fun HowToScreen(onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        Column(
-            modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            HowToSection("What it is",
-                "Your own record of the voyage. The phone saves the ship's position, speed, heading and the time, " +
-                    "with no internet, no SIM and no account. Set it and forget it.")
-            HowToSection("Why",
-                "After an incident the first question is where the ship was, and when. You then have your own track with exact times, " +
-                        "beside the ship's own records.")
-            HowToSection("When you join the ship",
-                "1. Tap I HAVE JOINED THE SHIP: START RECORDING.\n" +
-                    "2. Allow Location and choose Precise. Allow Notifications. When the phone asks about the battery, choose Allow, so Android does not stop the app.\n" +
-                    "3. That is all. You can lock the phone and use it as usual. If the phone is switched off and on, recording starts again by itself.")
-            HowToSection("If something happens",
-                "Tap MARK AN INCIDENT NOW. The exact time and position are saved. You can add a short note.")
-            HowToSection("Looking at the track",
-                "Tap SEND THE TRACK TO OPENCPN OR GOOGLE EARTH. Choose the last 12 hours, 24 hours or 2 days.\n" +
-                    "Open in OpenCPN makes a GPX file: in OpenCPN use Route and Mark Manager, Tracks, Import GPX.\n" +
-                    "Open in Google Earth makes a KML file.\n" +
-                    "Position list for Excel makes a CSV file with every position and time.\n" +
-                    "For one chosen day, open Recorded days and tap the share arrow beside it.")
-            HowToSection("Recorded days",
-                "One line for each day. The bin deletes that day. Delete all recorded days clears the phone. " +
-                    "In Settings, Keep decides how much stays: all days, or the last 30 days, 7 days or 24 hours.")
-            HowToSection("When you sign off",
-                "Tap I am leaving the ship: stop recording. It stops and deletes the record from the phone. " +
-                    "Tap Save a copy first if you may need the record later.")
-            HowToSection("Tips",
-                "GPS needs a view of the sky: a cabin with a window is usually enough. " +
-                    "Do not put the app to sleep in the phone's battery settings.")
-            HowToSection("Free and Pro",
-                "Free: recording always works. The first 30 days you can look back at everything; after that, " +
-                    "you can look back at and export the last 24 hours or the current voyage.\n" +
-                    "Pro (one payment): look back at and export all your voyages, forever.")
-        }
-    }
-}
-
-@Composable
-private fun HowToSection(title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, fontWeight = FontWeight.Bold)
-        Text(body, style = MaterialTheme.typography.bodyMedium)
+        HowToPager(cards, onDone = onBack, modifier = Modifier.padding(padding))
     }
 }
