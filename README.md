@@ -11,7 +11,6 @@ One app, open source (GPLv3). Recording is free and has no limit. For the first 
 be looked at and sent; after that the last 24 hours can be sent. A one-time Pro unlock inside the app gives any
 day and the whole record.
 
-Note: this repo keeps its old name `pocketvdr-free`. The app itself is one app, PocketVDR.
 
 Made by **John Winsome Munar**, Master Mariner ([captainmunar.com](https://captainmunar.com) · [GitHub](https://github.com/Trozovka)).
 
@@ -62,7 +61,7 @@ Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, 
 
 - **Google Play:** the app is in closed testing now and opens to everyone when Google approves it. The link will be put here and on [captainmunar.com](https://captainmunar.com).
 - **Direct download, for phones without Google Play:** the APK is on
-  **[GitHub Releases](https://github.com/Trozovka/pocketvdr-free/releases)**, also reached from
+  **[GitHub Releases](https://github.com/Trozovka/pocketvdr/releases)**, also reached from
   [captainmunar.com](https://captainmunar.com). Android asks you to allow installs from this source the first
   time. That is normal for a download outside Google Play. The Pro unlock is bought through Google Play, so the
   direct download has the free features.
@@ -96,7 +95,7 @@ Questions or a fault to report: hello@captainmunar.com.
 - The foreground-service, wake-lock and battery-exemption pattern comes from
   [trozovka-android-toolkit](https://github.com/Trozovka/trozovka-android-toolkit) as a git submodule
   (module `:reliability`), shared with
-  [GPS Server for OpenCPN](https://github.com/Trozovka/gps-server-for-opencpn-free).
+  [GPS Server for OpenCPN](https://github.com/Trozovka/gps-server-for-opencpn).
 - minSdk 26 (Android 8.0).
 
 Not a fork: written from scratch.
@@ -123,7 +122,7 @@ review. So the review screen stays fully offline, at the cost of no coastlines u
 Requires JDK 17 and the Android SDK (platforms 34 and 36; the Gradle wrapper handles the rest).
 
 ```
-git clone --recurse-submodules https://github.com/Trozovka/pocketvdr-free.git
+git clone --recurse-submodules https://github.com/Trozovka/pocketvdr.git
 cd pocketvdr-free
 echo "sdk.dir=/path/to/your/android-sdk" > local.properties
 ./gradlew test                 # run the unit tests
