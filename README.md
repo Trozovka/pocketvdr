@@ -123,7 +123,7 @@ Requires JDK 17 and the Android SDK (platforms 34 and 36; the Gradle wrapper han
 
 ```
 git clone --recurse-submodules https://github.com/Trozovka/pocketvdr.git
-cd pocketvdr-free
+cd pocketvdr
 echo "sdk.dir=/path/to/your/android-sdk" > local.properties
 ./gradlew test                 # run the unit tests
 ./gradlew :play:assembleDebug  # the Google Play build, play/build/outputs/apk/debug/
