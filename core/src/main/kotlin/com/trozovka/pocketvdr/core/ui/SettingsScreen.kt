@@ -129,7 +129,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text("Made by a Master Mariner for seafarers. Developer: John Winsome Munar.", style = MaterialTheme.typography.bodySmall)
-                Text("Website: captainmunar.com", style = MaterialTheme.typography.bodySmall)
+                AboutWebsiteAndEmail(MaterialTheme.typography.bodySmall)
                 Text("GitHub: github.com/Trozovka", style = MaterialTheme.typography.bodySmall)
                 // The one place the app carries this note.
                 Text(
