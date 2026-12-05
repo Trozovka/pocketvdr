@@ -189,7 +189,7 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
     val from = fixedFrom ?: (now - hours * 3_600_000L)
     val to = fixedTo ?: now
     val label = fixedLabel ?: "last-${hours}h"
-    // The free version, once its first month is over, sends the last 24 hours only.
+    // Without the Pro unlock, once the first month is over, only the last 24 hours can be sent.
     val locked = cutoff != null && from < cutoff!! - 60_000L
 
     LaunchedEffect(Unit) { cutoff = EntitlementHost.current().historicalAccessCutoffMillis(System.currentTimeMillis()) }

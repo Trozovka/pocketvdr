@@ -1,4 +1,4 @@
-# PocketVDR Free
+# PocketVDR
 
 **Your own record of the voyage, always running.** Switch it on when you join the ship and forget it. Your
 Android phone records the ship's position, speed, heading and the time, with no internet and no SIM, for as
@@ -7,9 +7,15 @@ long as you are on board.
 **Why it matters.** After an incident the first question is where the ship was, and when. You then have your own track with exact times, beside the ship's own records. You
 can mark the moment of an incident with one tap, and open the track in OpenCPN or Google Earth.
 
+One app, open source (GPLv3). Recording is free and has no limit. For the first 30 days every recorded day can
+be looked at and sent; after that the last 24 hours can be sent. A one-time Pro unlock inside the app gives any
+day and the whole record.
+
+Note: this repo keeps its old name `pocketvdr-free`. The app itself is one app, PocketVDR.
+
 Made by **John Winsome Munar**, Master Mariner ([captainmunar.com](https://captainmunar.com) · [GitHub](https://github.com/Trozovka)).
 
-Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, Android, ship, seafarers, incident record, OpenCPN.
+Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, Android, ship, seafarers, incident record, OpenCPN, open source, GPLv3.
 
 ---
 
@@ -19,7 +25,7 @@ Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, 
 
 | Idle | Recording | Review |
 |---|---|---|
-| ![Idle](gumroad-assets/01_free_main_idle.png) | ![Logging](gumroad-assets/02_free_main_logging.png) | ![Review](gumroad-assets/04_free_review.png) |
+| ![Idle](screenshots/01_main_idle.png) | ![Logging](screenshots/02_main_logging.png) | ![Review](screenshots/04_review.png) |
 
 ### How to use it
 
@@ -43,31 +49,33 @@ Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, 
   **Position list for Excel** (CSV file).
 - **Recorded days:** one line for each day. Send a day, delete a day, or delete all.
 - **Keep** (in Settings): all days, or the last 30 days, 7 days or 24 hours. Older days delete themselves.
-- First 30 days: every day can be sent. After that, recording stays unlimited; the free version sends the
-  last 24 hours. Pro sends any day and the whole record.
 - No account, no ads.
 
-### Install (no building needed)
+### Free and Pro
 
-Google Play: in closed testing, not yet open to the public. Until then, install the APK:
+- **Free:** recording always works and has no limit. For the first 30 days after you first open the app,
+  every recorded day can be looked at and sent. After that, the last 24 hours can be sent.
+- **Pro unlock (one-time, inside the app):** look back at and send any day and the whole record. You buy it
+  once in Settings, under **Pro**, with the **Buy Pro** button.
 
-1. Download it from **[GitHub Releases](https://github.com/Trozovka/pocketvdr-free/releases)** or
-   **[Gumroad](https://trozovka.gumroad.com/l/pocketvdr-free)** (free).
-2. Open it on the phone. Android asks you to allow installs from this source the first time. That is normal
-   for apps installed outside Google Play.
-3. Open the app and follow "How to use it" above.
+### Get the app
 
-### Pro version
+- **Google Play:** the app is in closed testing now and opens to everyone when Google approves it. The link will be put here and on [captainmunar.com](https://captainmunar.com).
+- **Direct download, for phones without Google Play:** the APK is on
+  **[GitHub Releases](https://github.com/Trozovka/pocketvdr-free/releases)**, also reached from
+  [captainmunar.com](https://captainmunar.com). Android asks you to allow installs from this source the first
+  time. That is normal for a download outside Google Play. The Pro unlock is bought through Google Play, so the
+  direct download has the free features.
 
-**PocketVDR Pro** sends any recorded day and the whole record, not only the last 24 hours.
-Price and download: **[trozovka.gumroad.com/l/pocketvdr-pro](https://trozovka.gumroad.com/l/pocketvdr-pro)**.
-The Pro source is private. This repo has the full source of the free version under the MIT license.
+Open the app and follow "How to use it" above.
+
+Questions or a fault to report: hello@captainmunar.com.
 
 ### The principles
 
 1. **Set and forget.** One button when you join the ship, one when you sign off.
 2. **Your own record.** On your phone, independent of the ship's equipment.
-3. **No internet, ever.** Nothing is sent anywhere.
+3. **No internet for recording, ever.** The track is not sent anywhere unless you send it yourself.
 4. **It carries on by itself** after the phone is switched off and on.
 5. **Open it in tools you already have:** OpenCPN, Google Earth, Excel.
 6. **Mark the moment** of an incident with one tap.
@@ -78,49 +86,69 @@ The Pro source is private. This repo has the full source of the free version und
 
 ## For developers
 
+### Tech stack
+
+- Kotlin + Jetpack Compose, MVVM.
+- Three Gradle modules: `:core` (recording service, SQLite via Room, GPX/KML/CSV/NMEA export, the free and Pro
+  rules, and all screens), `:play` (the Google Play build, with the Pro unlock through Google Play Billing) and
+  `:app` (the direct-download build, without billing). Internal package names still say `lite`; they are kept
+  so existing installs keep updating.
+- The foreground-service, wake-lock and battery-exemption pattern comes from
+  [trozovka-android-toolkit](https://github.com/Trozovka/trozovka-android-toolkit) as a git submodule
+  (module `:reliability`), shared with
+  [GPS Server for OpenCPN](https://github.com/Trozovka/gps-server-for-opencpn-free).
+- minSdk 26 (Android 8.0).
+
+Not a fork: written from scratch.
+
 ### Technical details
 
 - Location from `FusedLocationProviderClient` with a `LocationManager` fallback, plus a live `GnssStatus`
   satellite count.
 - Android foreground service with a partial wake lock; survives Doze once the battery-optimization exemption is granted.
-- The 30-day trial is tracked locally (no account). The free manifest has no `INTERNET` permission.
+- The first 30 days are counted on the phone itself (no account). Without the Pro unlock, the rule after that
+  is in `core/.../entitlement/FreeEntitlementManager.kt`; the Pro unlock is in
+  `play/.../PlayEntitlementManager.kt`.
+- The direct-download build has no `INTERNET` permission. The Google Play build has it only so Google Play
+  Billing can work.
 
 ### Why no map tiles
 
 The review "map" is a plain Compose Canvas plot of the raw lat/lon points, not a basemap. A tile map
-(e.g. osmdroid's online tiles) needs the network, and this project only lets the network matter for licensing,
-once. So the review screen stays fully offline, at the cost of no coastlines under the track.
+(e.g. osmdroid's online tiles) needs the network, and this app does not use the network for recording or
+review. So the review screen stays fully offline, at the cost of no coastlines under the track.
 
 ### Build from source
 
-Requires JDK 17 and the Android SDK (the Gradle wrapper handles the rest).
+Requires JDK 17 and the Android SDK (platforms 34 and 36; the Gradle wrapper handles the rest).
 
 ```
 git clone --recurse-submodules https://github.com/Trozovka/pocketvdr-free.git
 cd pocketvdr-free
 echo "sdk.dir=/path/to/your/android-sdk" > local.properties
-./gradlew assembleDebug
+./gradlew test                 # run the unit tests
+./gradlew :play:assembleDebug  # the Google Play build, play/build/outputs/apk/debug/
+./gradlew :app:assembleDebug   # the direct-download build, app/build/outputs/apk/debug/
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Tech stack
+A build you make yourself is signed with your own key, so Google Play Billing will not answer it and Pro
+cannot be bought in it; see the licence note below.
 
-- Kotlin + Jetpack Compose, MVVM.
-- Gradle multi-module: `:core` (logging service, SQLite via Room, GPX/NMEA export, entitlement logic, all UI;
-  shared with Pro) + `:app` (thin Free launcher). Internal package names still say `lite`; they are kept so
-  existing installs keep updating.
-- The foreground-service/wake-lock/battery-exemption pattern and the Gumroad licence pattern come from
-  [trozovka-android-toolkit](https://github.com/Trozovka/trozovka-android-toolkit) as a git submodule, shared with
-  [GPS Server for OpenCPN](https://github.com/Trozovka/gps-server-for-opencpn-free).
-- minSdk 26, target latest stable Android API.
-- Not a fork. The closest existing app (BasicAirData/GPSLogger) is GPL-3.0, which would force the private Pro
-  source open, and does not have the incident/voyage/export model, so this was built from scratch.
+## Licence
 
-## License
+GNU General Public License, version 3. See [LICENSE](LICENSE) for the full text.
 
-MIT -- see [LICENSE](LICENSE) for the full text.
+```
+Copyright (c) 2026 John Winsome Munar
+```
 
-Copyright (c) 2026 John Winsome Munar. Original Author: John Winsome Munar. All derivative works must retain the
-[NOTICE](NOTICE) file's attribution. Not a fork of, or derived from, any other project's source.
+In plain words: you may read, build, change and share this code. If you pass on or publish a changed version,
+you must publish your source code under the same licence and keep the copyright notice above.
+
+Versions released before 6 December 2026 were under the MIT licence, and those copies stay under it.
+
+**Name and icon.** The licence covers the code. The name "PocketVDR" and the app icon are not part of it.
+A changed version must use its own name and its own icon, so users can tell it from the original.
 
 <sub>Note: A personal record. Not a type-approved VDR or S-VDR under SOLAS.</sub>

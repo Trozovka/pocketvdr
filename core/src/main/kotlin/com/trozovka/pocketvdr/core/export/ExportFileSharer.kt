@@ -10,7 +10,7 @@ import java.io.File
  * FileProvider -- the app never assumes a specific destination (email, cloud, Files app "save
  * to device"), since the target audience (insurer, surveyor, another chart tool) varies per use.
  * The FileProvider authority is derived from the running app's own package name at call time,
- * so this same code works unmodified whether it's built into the Free or the Pro application.
+ * so this same code works unmodified whether it's built into the Google Play build or the direct-download build.
  */
 object ExportFileSharer {
 

@@ -6,8 +6,9 @@ plugins {
 }
 
 // Shared core: voyage logging service, local storage, GPX/NMEA export, and all Compose UI.
-// Free-vs-paid is a single EntitlementManager implementation swapped in by whichever :app module
-// hosts this, not a fork -- the Pro repo depends on this module rather than copying it.
+// Free or Pro is a single EntitlementManager implementation installed by whichever app module
+// hosts this, not a fork: the Google Play build (:play) and the direct-download build (:app)
+// both depend on this module.
 android {
     namespace = "com.trozovka.pocketvdr.core"
     compileSdk = 34
