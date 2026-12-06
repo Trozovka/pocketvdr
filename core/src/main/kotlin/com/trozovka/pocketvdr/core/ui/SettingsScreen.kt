@@ -73,6 +73,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Column(modifier = Modifier.fillMaxWidth().clickable { showHowTo = true }.padding(vertical = 8.dp)) {
                     Text("How to use", fontWeight = FontWeight.Bold)
                 }
+                UpdateAndSuggestRows(appDisplayName(context), appVersionName(context))
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 Text(statusMessage, style = MaterialTheme.typography.bodyMedium)
 
