@@ -26,6 +26,7 @@ import com.trozovka.pocketvdr.core.ui.SettingsScreen
 import com.trozovka.pocketvdr.core.ui.VoyageListScreen
 import com.trozovka.pocketvdr.core.util.appDisplayName
 import com.trozovka.pocketvdr.core.logging.LocationAccess
+import com.trozovka.pocketvdr.core.logging.RecordingRules
 import com.trozovka.pocketvdr.core.logging.StartPermissionFlow
 import kotlinx.coroutines.launch
 
@@ -118,6 +119,7 @@ class MainActivity : ComponentActivity() {
         }
         try {
             ContextCompat.startForegroundService(this, Intent(this, VoyageLoggerService::class.java))
+            permissionMessage = RecordingRules.noteAfterRecordingStarts(permissionMessage)
             Toast.makeText(this, "Recording started", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             permissionMessage = "Recording could not start. Close the app, open it again and tap START."

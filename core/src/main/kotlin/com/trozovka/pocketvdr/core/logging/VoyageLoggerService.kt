@@ -154,7 +154,7 @@ class VoyageLoggerService : Service() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to start voyage logging", e)
-                _errorMessage.value = "Recording could not start. Check that Location is on and the phone has free storage, then tap START."
+                _errorMessage.value = RecordingRules.NOTE_COULD_NOT_START
                 _isRunning.value = false
                 wakeLock.release()
                 stopSelf()
@@ -274,12 +274,13 @@ class VoyageLoggerService : Service() {
                 .build()
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
-            // The "Recording paused" note from a phone restart is no longer true.
+            // Recording is running again: the "paused" notes on the front page and from a phone restart are no longer true.
+            _errorMessage.value = RecordingRules.noteAfterRecordingStarts(_errorMessage.value)
             runCatching { getSystemService(NotificationManager::class.java)?.cancel(PAUSED_NOTIFICATION_ID) }
             true
         } catch (e: Exception) {
             Log.e(TAG, "Android did not allow recording to start", e)
-            _errorMessage.value = "Recording is paused. Open the app and tap START to carry on."
+            _errorMessage.value = RecordingRules.NOTE_PAUSED
             false
         }
     }
@@ -351,7 +352,7 @@ class VoyageLoggerService : Service() {
             _errorMessage.value = message
         }
 
-        const val LOCATION_MISSING = "Recording is paused: Location is not allowed for the app. Tap START and allow Location to carry on."
+        const val LOCATION_MISSING = RecordingRules.NOTE_LOCATION_MISSING
 
     }
 }

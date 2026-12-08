@@ -24,6 +24,18 @@ object RecordingRules {
         NEEDS_APP_OPEN,
     }
 
+    const val NOTE_LOCATION_MISSING = "Recording is paused: Location is not allowed for the app. Tap START and allow Location to carry on."
+    const val NOTE_PAUSED = "Recording is paused. Open the app and tap START to carry on."
+    const val NOTE_COULD_NOT_START = "Recording could not start. Check that Location is on and the phone has free storage, then tap START."
+
+    /**
+     * The front-page note once recording is running again: notes that say recording is paused
+     * or could not start are no longer true and go away. Other notes (for example a storage
+     * warning) stay until the user dismisses them.
+     */
+    fun noteAfterRecordingStarts(note: String?): String? =
+        if (note == NOTE_LOCATION_MISSING || note == NOTE_PAUSED || note == NOTE_COULD_NOT_START) null else note
+
     /** Android 11 (API 30) stopped giving location to a service started from the background; Android 14 made it a crash. */
     private const val BACKGROUND_LIMIT_SDK = 30
 

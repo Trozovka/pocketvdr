@@ -38,4 +38,20 @@ class RecordingRulesTest {
         assertFalse(RecordingRules.shouldAskBackgroundLocation(28, declaredInManifest = true, alreadyGranted = false))
         assertFalse(RecordingRules.shouldAskBackgroundLocation(34, declaredInManifest = true, alreadyGranted = true))
     }
+
+    @Test
+    fun pausedNotesGoAwayWhenRecordingRunsAgain() {
+        assertEquals(null, RecordingRules.noteAfterRecordingStarts(RecordingRules.NOTE_LOCATION_MISSING))
+        assertEquals(null, RecordingRules.noteAfterRecordingStarts(RecordingRules.NOTE_PAUSED))
+        assertEquals(null, RecordingRules.noteAfterRecordingStarts(RecordingRules.NOTE_COULD_NOT_START))
+        assertEquals(null, RecordingRules.noteAfterRecordingStarts(null))
+        // A storage warning is still true after a start: it stays until dismissed.
+        val storage = "Couldn't save some recorded positions"
+        assertEquals(storage, RecordingRules.noteAfterRecordingStarts(storage))
+    }
+
+    @Test
+    fun theServiceShowsTheSameNoteTheRuleClears() {
+        assertEquals(RecordingRules.NOTE_LOCATION_MISSING, VoyageLoggerService.LOCATION_MISSING)
+    }
 }
