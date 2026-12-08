@@ -2,7 +2,10 @@ package com.trozovka.pocketvdr.core.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -19,11 +22,56 @@ import com.trozovka.pocketvdr.core.R
  */
 @Composable
 fun MainDrawing(modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(R.drawable.main_drawing),
-        contentDescription = null,
-        modifier = modifier.fillMaxWidth().padding(bottom = 8.dp).height(104.dp),
-    )
+    // Position AND time: each ring on the track carries the time it was saved; the orange dot is now.
+    Box(modifier = modifier.fillMaxWidth().padding(bottom = 8.dp).height(DRAWING_HEIGHT)) {
+        Image(
+            painter = painterResource(R.drawable.main_drawing),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+        )
+        TrackTimeLabels()
+    }
+}
+
+private val DRAWING_HEIGHT = 104.dp
+
+/** Ring marks in main_drawing.xml (viewport 240 x 120) and the time shown under each. */
+private class TimeMark(val x: Float, val y: Float, val time: String, val dx: Float = 0f, val dy: Float = 6f)
+
+// dx/dy (viewport units) move a label off the dotted track: the 16:00 label sits a little right and lower.
+private val TIME_MARKS = listOf(TimeMark(24f, 92f, "08:00"), TimeMark(85.33f, 88.89f, "12:00"), TimeMark(136f, 71.56f, "16:00", dx = 9f, dy = 8f))
+
+/**
+ * Places each time label under its ring. The picture is drawn to fit the height
+ * (Image's default ContentScale.Fit) and centred, so viewport units map to dp the same way
+ * upright and sideways.
+ */
+@Composable
+private fun TrackTimeLabels() {
+    Layout(
+        content = {
+            TIME_MARKS.forEach { mark ->
+                Text(mark.time, color = OnDarkMuted, fontSize = 11.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false)
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { measurables, constraints ->
+        val boxW = constraints.maxWidth.toFloat()
+        val boxH = constraints.maxHeight.toFloat()
+        val scale = minOf(boxW / 240f, boxH / 120f)
+        val left = (boxW - 240f * scale) / 2f
+        val top = (boxH - 120f * scale) / 2f
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeables.forEachIndexed { i, p ->
+                val mark = TIME_MARKS[i]
+                val cx = left + (mark.x + mark.dx) * scale
+                val below = top + (mark.y + mark.dy) * scale // just under the ring (radius 4.5)
+                val yPos = minOf(below, boxH - p.height) // never cut off at the bottom
+                p.placeRelative((cx - p.width / 2f).toInt(), yPos.toInt())
+            }
+        }
+    }
 }
 
 /**
