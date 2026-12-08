@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -61,6 +62,14 @@ import java.util.TimeZone
 private val DAY_FORMAT = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
 private val CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 private fun clock(millis: Long): String = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(CLOCK_FORMAT)
+
+/** The three buttons of the Send the track page, word for word. */
+object SendChoices {
+    const val GPX = "Save as .gpx for OpenCPN"
+    const val KML = "Save as .kml for Google Earth"
+    const val CSV = "Save as .csv for Excel"
+    const val PREPARING = "Preparing..."
+}
 
 /** No file sent from the phone holds more positions than this; longer periods are thinned evenly. */
 const val MAX_POSITIONS_PER_FILE = 20_000
@@ -182,7 +191,9 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
     var hours by remember { mutableIntStateOf(24) }
     var cutoff by remember { mutableStateOf<Long?>(null) }
     var count by remember { mutableStateOf<Int?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    // The extension of the file being made, so the tapped button shows Preparing... at once.
+    var working by remember { mutableStateOf<String?>(null) }
+    val busy = working != null
     var message by remember { mutableStateOf<String?>(null) }
 
     val now = remember(hours) { System.currentTimeMillis() }
@@ -197,26 +208,32 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
 
     fun send(extension: String, mime: String, build: (name: String, fixes: List<FixEntity>, flags: List<com.trozovka.pocketvdr.core.data.FlagEventEntity>) -> String) {
         if (busy) return
-        busy = true
+        working = extension // shows at once, before any file work
         message = null
         scope.launch {
             try {
-                val all = repository.fixesInRange(from, to)
-                if (all.isEmpty()) {
+                // Reading, building and writing the file all happen off the screen's thread,
+                // so the page never freezes, even for a long record.
+                val intent = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val all = repository.fixesInRange(from, to)
+                    if (all.isEmpty()) {
+                        null
+                    } else {
+                        val fixes = thin(all)
+                        val name = "PocketVDR_${label}_${formatFileTimestamp(fixes.first().timestampMillis)}"
+                        val flags = repository.flagsInRange(from, to)
+                        ExportFileSharer.writeAndBuildShareIntent(context, "$name.$extension", build(name, fixes, flags), mime)
+                    }
+                }
+                if (intent == null) {
                     message = "No positions were recorded in this period."
                 } else {
-                    val fixes = thin(all)
-                    val name = "PocketVDR_${label}_${formatFileTimestamp(fixes.first().timestampMillis)}"
-                    val flags = repository.flagsInRange(from, to)
-                    // building a long file is kept off the screen's thread
-                    val content = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { build(name, fixes, flags) }
-                    val intent = ExportFileSharer.writeAndBuildShareIntent(context, "$name.$extension", content, mime)
                     context.startActivity(intent)
                 }
             } catch (e: Exception) {
                 message = "The file could not be made. Free some storage on the phone and try again."
             } finally {
-                busy = false
+                working = null
             }
         }
     }
@@ -258,22 +275,40 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
                 )
             }
             val can = !locked && !busy && (count ?: 0) > 0
-            Button(enabled = can, modifier = Modifier.fillMaxWidth(), onClick = {
+            // The tapped button keeps its colour and reads Preparing... while the file is made.
+            @Composable
+            fun SendButton(extension: String, label: String, onClick: () -> Unit) {
+                val mine = working == extension
+                Button(
+                    enabled = can || mine,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { if (!busy) onClick() },
+                ) {
+                    if (mine) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.padding(end = 10.dp).size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White,
+                        )
+                    }
+                    Text(if (mine) SendChoices.PREPARING else label)
+                }
+            }
+            SendButton("gpx", SendChoices.GPX) {
                 send("gpx", "application/gpx+xml") { name, fixes, flags -> GpxExporter.build(name, fixes, flags) }
-            }) { Text("Open in OpenCPN") }
-            Text("GPX file. In OpenCPN: Route and Mark Manager, Tracks, Import GPX.", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("In OpenCPN: Route and Mark Manager, Tracks, Import GPX.", style = MaterialTheme.typography.bodySmall)
 
-            Button(enabled = can, modifier = Modifier.fillMaxWidth(), onClick = {
+            SendButton("kml", SendChoices.KML) {
                 send("kml", "application/vnd.google-earth.kml+xml") { name, fixes, flags -> KmlExporter.build(name, fixes, flags) }
-            }) { Text("Open in Google Earth") }
-            Text("KML file. Opens in Google Earth on the phone or on a computer.", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Opens in Google Earth on the phone or on a computer.", style = MaterialTheme.typography.bodySmall)
 
-            Button(enabled = can, modifier = Modifier.fillMaxWidth(), onClick = {
+            SendButton("csv", SendChoices.CSV) {
                 send("csv", "text/csv") { _, fixes, flags -> CsvExporter.build(fixes, flags) }
-            }) { Text("Position list for Excel") }
-            Text("CSV file: time (UTC), latitude, longitude, speed, heading.", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Time (UTC), latitude, longitude, speed, heading.", style = MaterialTheme.typography.bodySmall)
 
-            if (busy) Text("Making the file...", style = MaterialTheme.typography.bodyMedium)
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }

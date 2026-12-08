@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.only
@@ -53,14 +54,11 @@ import kotlinx.coroutines.delay
 fun MainScreen(
     onStartRequested: () -> Unit,
     onStopRequested: () -> Unit,
-    onStopAndDelete: () -> Unit = {},
     onSendTrack: () -> Unit = {},
-    onSaveCopy: () -> Unit = {},
     onFlagTapped: () -> Unit,
     onNoteSaved: (flagId: Long, note: String) -> Unit,
     onViewVoyages: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenHowTo: () -> Unit = {},
     permissionMessage: String? = null,
     onDismissPermissionMessage: () -> Unit = {},
 ) {
@@ -128,14 +126,22 @@ fun MainScreen(
                     Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
         }
-        val howTo: @Composable () -> Unit = {
-                TextButton(onClick = onOpenHowTo) {
-                    Text("How to use", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
-                }
-        }
         val recStatus: @Composable () -> Unit = {
                 val days = startTimeMillis?.let { ((nowMillis - it) / 86_400_000L).toInt() } ?: 0
-                Text("RECORDING", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = RecordingGreen)
+                // The state and the Stop control on one line, so recording can always be stopped from here.
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("RECORDING", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = RecordingGreen)
+                    OutlinedButton(
+                        onClick = { showStopDialog = true },
+                        border = androidx.compose.foundation.BorderStroke(2.dp, Orange),
+                    ) {
+                        Text("STOP", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
                 startTimeMillis?.let {
                     Text(
                         "since ${com.trozovka.pocketvdr.core.util.formatLocalTimestamp(it).dropLast(3)}" + if (days >= 1) " ($days day${if (days == 1) "" else "s"})" else "",
@@ -168,15 +174,6 @@ fun MainScreen(
                 }
                 Button(onClick = onViewVoyages, colors = ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text("Recorded days", fontWeight = FontWeight.Bold)
-                }
-        }
-        val recStop: @Composable () -> Unit = {
-                OutlinedButton(
-                    onClick = { showStopDialog = true },
-                    border = androidx.compose.foundation.BorderStroke(2.dp, Orange),
-                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
-                ) {
-                    Text("I am leaving the ship: stop recording", color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
         }
         val notes: @Composable () -> Unit = {
@@ -226,7 +223,6 @@ fun MainScreen(
                         DrawingIfRoom(room) {
                             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (!isRunning) joinWords() else recStatus()
-                                howTo()
                             }
                         }
                     }
@@ -235,24 +231,33 @@ fun MainScreen(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, top = 0.dp, end = 24.dp, bottom = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (!isRunning) { joinStart(); joinDays() } else { recButtons(); recStop() }
+                    if (!isRunning) { joinStart(); joinDays() } else recButtons()
                     notes()
                 }
             }
         } else {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top,
-        ) {
-            // Upright: drawing, one sentence, the button, the status. The rest is in How to use.
-            MainDrawing()
-            if (!isRunning) { joinWords(); joinStart(); joinDays() } else { recStatus(); recButtons(); recStop() }
-            howTo()
-            notes()
+        // Upright: drawing, then the words or the RECORDING line, then the buttons. On a tall
+        // screen the three parts sit in the middle with even gaps instead of crowding the top.
+        androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val screenHeight = maxHeight
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = screenHeight)
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            ) {
+                MainDrawing()
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!isRunning) joinWords() else recStatus()
+                }
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!isRunning) { joinStart(); joinDays() } else recButtons()
+                    notes()
+                }
+            }
         }
         }
         }
@@ -261,20 +266,16 @@ fun MainScreen(
     if (showStopDialog) {
         AlertDialog(
             onDismissRequest = { showStopDialog = false },
-            title = { Text("Stop recording and clear this phone?") },
-            text = { Text("This stops recording and deletes all recorded days from the phone. Claims and questions can come months after you sign off: save a copy first if you may need the record.") },
+            title = { Text("Stop recording?") },
+            text = { Text("The recorded days stay on the phone. Tap START to record again.") },
             confirmButton = {
-                Column(horizontalAlignment = Alignment.End) {
-                    Button(onClick = {
-                        showStopDialog = false
-                        onSaveCopy()
-                    }) { Text("Save a copy first") }
-                    TextButton(onClick = {
-                        showStopDialog = false
-                        onStopAndDelete()
-                    }) { Text("Stop and delete") }
-                    TextButton(onClick = { showStopDialog = false }) { Text("Cancel") }
-                }
+                Button(onClick = {
+                    showStopDialog = false
+                    onStopRequested()
+                }) { Text("Stop") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStopDialog = false }) { Text("Keep recording") }
             },
         )
     }

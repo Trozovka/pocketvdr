@@ -36,9 +36,12 @@ import com.trozovka.pocketvdr.core.entitlement.FreeEntitlementManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import android.util.Log
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Google Play build: "Pro" means a one-time Google Play purchase of [PRODUCT_ID]. Until then the
@@ -69,20 +72,41 @@ class PlayEntitlementManager(
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
         .build()
 
+    /**
+     * Connects to Google Play. Never waits more than [CONNECT_TIMEOUT_MILLIS] and never throws:
+     * with an old or missing Play Store, or a phone with no Google account, the service may never
+     * answer, and the free limits simply apply.
+     */
     private suspend fun ensureConnected() {
         if (billingClient.isReady) return
-        suspendCoroutine<Unit> { cont ->
-            var resumed = false
-            billingClient.startConnection(object : BillingClientStateListener {
-                override fun onBillingSetupFinished(result: BillingResult) {
-                    if (!resumed) { resumed = true; cont.resume(Unit) }
+        try {
+            withTimeoutOrNull(CONNECT_TIMEOUT_MILLIS) {
+                suspendCancellableCoroutine<Unit> { cont ->
+                    val answered = AtomicBoolean(false)
+                    billingClient.startConnection(object : BillingClientStateListener {
+                        override fun onBillingSetupFinished(result: BillingResult) {
+                            if (answered.compareAndSet(false, true) && cont.isActive) cont.resume(Unit)
+                        }
+                        override fun onBillingServiceDisconnected() {
+                            if (answered.compareAndSet(false, true) && cont.isActive) cont.resume(Unit)
+                        }
+                    })
                 }
-                override fun onBillingServiceDisconnected() {}
-            })
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Google Play billing not reachable", e)
         }
     }
 
-    private suspend fun isPurchased(): Boolean {
+    /** False on any Google Play problem: the app then behaves like the free version, it never closes. */
+    private suspend fun isPurchased(): Boolean = try {
+        checkPurchased()
+    } catch (e: Exception) {
+        Log.w(TAG, "Could not ask Google Play about Pro", e)
+        false
+    }
+
+    private suspend fun checkPurchased(): Boolean {
         ensureConnected()
         if (!billingClient.isReady) return false
         val result = billingClient.queryPurchasesAsync(
@@ -108,7 +132,14 @@ class PlayEntitlementManager(
     override suspend fun statusMessage(nowMillis: Long): String =
         if (isPurchased()) "Pro: look back at and export all voyages" else fallback.statusMessage(nowMillis)
 
-    private suspend fun buyPro() {
+    private suspend fun buyPro() = try {
+        launchPurchase()
+    } catch (e: Exception) {
+        Log.w(TAG, "Purchase could not start", e)
+        lastMessage = "Google Play could not start the purchase. Please try again later."
+    }
+
+    private suspend fun launchPurchase() {
         if (isPurchased()) { lastMessage = "You already own Pro. It is unlocked."; return }
         val activity = activityProvider() ?: run { lastMessage = "Please try again."; return }
         ensureConnected()
@@ -174,5 +205,7 @@ class PlayEntitlementManager(
     companion object {
         /** Must match the one-time product created in Play Console for this app. */
         const val PRODUCT_ID = "pro_unlock"
+        private const val TAG = "PlayEntitlement"
+        private const val CONNECT_TIMEOUT_MILLIS = 10_000L
     }
 }

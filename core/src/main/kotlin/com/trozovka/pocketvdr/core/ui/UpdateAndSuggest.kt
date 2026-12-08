@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,40 +57,41 @@ private fun openOutside(context: Context, action: String, addresses: List<String
         }.isSuccess
     }
 
+/** A full-width Settings row that looks and acts like a button: easy to tap. */
+@Composable
+fun SettingsRowButton(text: String, onClick: () -> Unit) {
+    androidx.compose.material3.Button(
+        onClick = onClick,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = androidx.compose.ui.graphics.Color.White),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 4.dp),
+    ) {
+        Text(text, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
+    }
+}
+
 /** The two Settings rows between "How to use" and "About". */
 @Composable
 fun UpdateAndSuggestRows(appName: String, version: String) {
     val context = LocalContext.current
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            "Check for updates",
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    if (!openOutside(context, Intent.ACTION_VIEW, AppPages.updatePages(context.packageName))) {
-                        Toast.makeText(context, "No browser found", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .padding(vertical = 8.dp),
-        )
+        SettingsRowButton("Check for updates") {
+            if (openOutside(context, Intent.ACTION_VIEW, AppPages.updatePages(context.packageName))) {
+                Toast.makeText(context, "Opening the app page", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "No browser found", Toast.LENGTH_SHORT).show()
+            }
+        }
         Text(
             "You have v$version",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 8.dp),
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
         )
-        Text(
-            "Suggest an improvement",
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    if (!openOutside(context, Intent.ACTION_SENDTO, listOf(AppPages.suggestionMail(appName, version)))) {
-                        Toast.makeText(context, "No mail app found", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .padding(vertical = 8.dp),
-        )
+        SettingsRowButton("Suggest an improvement") {
+            if (!openOutside(context, Intent.ACTION_SENDTO, listOf(AppPages.suggestionMail(appName, version)))) {
+                Toast.makeText(context, "No mail app found", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 }

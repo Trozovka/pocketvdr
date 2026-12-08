@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import com.trozovka.pocketvdr.core.data.FixEntity
 import com.trozovka.pocketvdr.core.data.FlagEventEntity
 import com.trozovka.pocketvdr.core.data.PocketVdrDatabase
@@ -18,6 +19,7 @@ import com.trozovka.pocketvdr.core.location.LocationSource
 import com.trozovka.pocketvdr.core.location.VoyageFix
 import com.trozovka.pocketvdr.core.settings.AppPreferences
 import com.trozovka.toolkit.reliability.WakeLockController
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,7 +42,12 @@ import kotlinx.coroutines.sync.withLock
  */
 class VoyageLoggerService : Service() {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // A database or GPS error inside a background job must never close the app.
+    private val errorHandler = CoroutineExceptionHandler { _, e ->
+        Log.e(TAG, "Background job failed", e)
+        _errorMessage.value = "Something went wrong while saving. If the page does not say RECORDING, tap START."
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + errorHandler)
     private var flushJob: Job? = null
     private lateinit var wakeLock: WakeLockController
     private lateinit var locationSource: LocationSource
@@ -56,7 +63,8 @@ class VoyageLoggerService : Service() {
         super.onCreate()
         database = PocketVdrDatabase.getInstance(applicationContext)
         wakeLock = WakeLockController(applicationContext, "$packageName:VoyageLoggerWakeLock")
-        startForegroundWithNotification()
+        // startForeground is called in onStartCommand, only for a real start. A Stop or Mark
+        // sent to a service that is not running must not try to become a location service.
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -66,11 +74,19 @@ class VoyageLoggerService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_FLAG -> {
+                if (!_isRunning.value) {
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
                 flagCurrentMoment(intent.getStringExtra(EXTRA_NOTE))
                 return START_STICKY
             }
             else -> {
                 if (!_isRunning.value) {
+                    if (!enterForeground()) {
+                        stopSelf()
+                        return START_NOT_STICKY
+                    }
                     startLogging()
                 }
             }
@@ -138,8 +154,7 @@ class VoyageLoggerService : Service() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to start voyage logging", e)
-                _errorMessage.value = "Couldn't start logging -- device storage may be full or " +
-                    "unavailable. Free up space and try again."
+                _errorMessage.value = "Recording could not start. Check that Location is on and the phone has free storage, then tap START."
                 _isRunning.value = false
                 wakeLock.release()
                 stopSelf()
@@ -197,62 +212,88 @@ class VoyageLoggerService : Service() {
         }
     }
 
-    /** [wipe]: signing off: after stopping, every recorded position and incident is deleted from the phone. */
+    /**
+     * Stops recording. The record always stays on the phone: [wipe] deletes it only when asked
+     * for on purpose (the front page never does this; deleting is done in Recorded days).
+     */
     private fun stopLogging(wipe: Boolean = false) {
         scope.launch {
-            flushJob?.cancel()
-            if (::locationSource.isInitialized) locationSource.stop()
-            flush()
+            try {
+                flushJob?.cancel()
+                if (::locationSource.isInitialized) runCatching { locationSource.stop() }
+                flush()
 
-            val voyageId = activeVoyageId
-            if (voyageId != -1L) {
-                database.voyageDao().getById(voyageId)?.let { voyage ->
-                    database.voyageDao().update(voyage.copy(endTimeMillis = System.currentTimeMillis()))
-                }
-            }
+                val now = System.currentTimeMillis()
+                val voyage = activeVoyageId.takeIf { it != -1L }?.let { database.voyageDao().getById(it) }
+                    // Not running in this process (for example Android restarted the app):
+                    // close the open recording so it does not start again by itself.
+                    ?: database.voyageDao().getActiveVoyage()
+                voyage?.takeIf { it.endTimeMillis == null }?.let { database.voyageDao().update(it.copy(endTimeMillis = now)) }
 
-            if (wipe) {
-                try {
+                if (wipe) {
                     database.fixDao().deleteAll()
                     database.flagEventDao().deleteAll()
                     database.voyageDao().deleteEnded()
-                } catch (e: Exception) {
-                    Log.e(TAG, "Could not clear the record", e)
+                    _fixCount.value = 0
                 }
-                _fixCount.value = 0
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not finish stopping cleanly", e)
+            } finally {
+                wakeLock.release()
+                activeVoyageId = -1L
+                _isRunning.value = false
+                _activeVoyageId.value = null
+                _latestFix.value = null
+                _startTimeMillis.value = null
+                stopSelf()
             }
-            wakeLock.release()
-            activeVoyageId = -1L
-            _isRunning.value = false
-            _activeVoyageId.value = null
-            _latestFix.value = null
-            _startTimeMillis.value = null
-            stopSelf()
         }
     }
 
-    private fun startForegroundWithNotification() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "Voyage Logging", NotificationManager.IMPORTANCE_LOW)
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    /**
+     * Becomes a foreground location service. False when Android does not allow it (no location
+     * permission, or started from the background on Android 14 and later): the service then stops
+     * quietly with a note on the front page, instead of closing the app.
+     */
+    private fun enterForeground(): Boolean {
+        if (!LocationAccess.hasLocation(this)) {
+            _errorMessage.value = LOCATION_MISSING
+            return false
         }
-
-        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("PocketVDR is recording the voyage")
-            .setContentText("Leave it running. No internet is used.")
-            .setSmallIcon(com.trozovka.pocketvdr.core.R.drawable.ic_notification)
-            .setOngoing(true)
-            .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .build()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(CHANNEL_ID, "Voyage Logging", NotificationManager.IMPORTANCE_LOW)
+                getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            }
+            val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("PocketVDR is recording the voyage")
+                .setContentText("Leave it running. No internet is used.")
+                .setSmallIcon(com.trozovka.pocketvdr.core.R.drawable.ic_notification)
+                .setOngoing(true)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
+                .build()
+            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+            // The "Recording paused" note from a phone restart is no longer true.
+            runCatching { getSystemService(NotificationManager::class.java)?.cancel(PAUSED_NOTIFICATION_ID) }
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Android did not allow recording to start", e)
+            _errorMessage.value = "Recording is paused. Open the app and tap START to carry on."
+            false
         }
     }
 
     override fun onDestroy() {
+        // Android may end the service without a Stop: leave no GPS or wake lock running.
+        if (_isRunning.value) {
+            if (::locationSource.isInitialized) runCatching { locationSource.stop() }
+            wakeLock.release()
+            _isRunning.value = false
+            _activeVoyageId.value = null
+            _latestFix.value = null
+            _startTimeMillis.value = null
+        }
         scope.cancel()
         super.onDestroy()
     }
@@ -263,6 +304,7 @@ class VoyageLoggerService : Service() {
         private const val TAG = "VoyageLoggerService"
         private const val CHANNEL_ID = "voyage_logger_channel"
         private const val NOTIFICATION_ID = 1
+        private const val PAUSED_NOTIFICATION_ID = 2 // BootReceiver's note
         private const val FLUSH_INTERVAL_MILLIS = 30_000L
         private const val FLUSH_BATCH_SIZE = 20
         private const val TIDY_INTERVAL_MILLIS = 3_600_000L
@@ -303,5 +345,13 @@ class VoyageLoggerService : Service() {
         fun acknowledgeError() {
             _errorMessage.value = null
         }
+
+        /** A note for the front page from outside the service (for example: location was taken back). */
+        fun reportProblem(message: String) {
+            _errorMessage.value = message
+        }
+
+        const val LOCATION_MISSING = "Recording is paused: Location is not allowed for the app. Tap START and allow Location to carry on."
+
     }
 }

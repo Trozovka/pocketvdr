@@ -25,7 +25,8 @@ import com.trozovka.pocketvdr.core.ui.ReviewScreen
 import com.trozovka.pocketvdr.core.ui.SettingsScreen
 import com.trozovka.pocketvdr.core.ui.VoyageListScreen
 import com.trozovka.pocketvdr.core.util.appDisplayName
-import com.trozovka.toolkit.reliability.LocationReliabilityPermissionFlow
+import com.trozovka.pocketvdr.core.logging.LocationAccess
+import com.trozovka.pocketvdr.core.logging.StartPermissionFlow
 import kotlinx.coroutines.launch
 
 private sealed class Screen {
@@ -42,7 +43,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var preferences: AppPreferences
     private lateinit var repository: VoyageRepository
 
-    private val permissionFlow = LocationReliabilityPermissionFlow(
+    private val permissionFlow = StartPermissionFlow(
         activity = this,
         onReady = ::startLogging,
         onDenied = {
@@ -69,18 +70,14 @@ class MainActivity : ComponentActivity() {
         preferences = AppPreferences(applicationContext)
         repository = VoyageRepository(applicationContext)
         // Set and forget: if a recording was open and Android had stopped the app, carry on.
-        lifecycleScope.launch { com.trozovka.pocketvdr.core.logging.BootReceiver.resumeIfRecording(applicationContext) }
+        lifecycleScope.launch { com.trozovka.pocketvdr.core.logging.BootReceiver.resumeIfRecording(applicationContext, fromBackground = false) }
         enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
             TrozovkaTheme {
                 var screen by remember { mutableStateOf<Screen>(Screen.Main) }
                 BackHandler(enabled = screen != Screen.Main) { screen = Screen.Main }
-                // How to use, opened from the first page. (Settings opens its own.)
-                var showHowTo by remember { mutableStateOf(false) }
 
-                if (showHowTo) {
-                    com.trozovka.pocketvdr.core.ui.HowToScreen(onBack = { showHowTo = false })
-                } else when (val current = screen) {
+                when (val current = screen) {
                     is Screen.Main -> MainScreen(
                         onStartRequested = {
                             permissionMessage = null
@@ -88,22 +85,14 @@ class MainActivity : ComponentActivity() {
                         },
                         permissionMessage = permissionMessage,
                         onDismissPermissionMessage = { permissionMessage = null },
-                        onStopRequested = { stopLogging(wipe = false) },
-                        onStopAndDelete = { stopLogging(wipe = true) },
+                        onStopRequested = ::stopLogging,
                         onSendTrack = { screen = Screen.Send() },
-                        onSaveCopy = {
-                            lifecycleScope.launch {
-                                val first = repository.firstFixMillis()
-                                screen = Screen.Send(from = first ?: 0L, to = System.currentTimeMillis(), label = "whole-record")
-                            }
-                        },
                         onFlagTapped = ::flagCurrentMoment,
                         onNoteSaved = { flagId, note ->
                             lifecycleScope.launch { repository.updateFlagNote(flagId, note) }
                         },
                         onViewVoyages = { screen = Screen.Days },
                         onOpenSettings = { screen = Screen.Settings },
-                        onOpenHowTo = { showHowTo = true },
                     )
                     is Screen.Days -> DaysScreen(
                         onBack = { screen = Screen.Main },
@@ -122,22 +111,40 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startLogging() {
-        val intent = Intent(this, VoyageLoggerService::class.java)
-        ContextCompat.startForegroundService(this, intent)
+        // Never start the location service without location: Android would close the app.
+        if (!LocationAccess.hasLocation(this)) {
+            permissionMessage = VoyageLoggerService.LOCATION_MISSING
+            return
+        }
+        try {
+            ContextCompat.startForegroundService(this, Intent(this, VoyageLoggerService::class.java))
+            Toast.makeText(this, "Recording started", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            permissionMessage = "Recording could not start. Close the app, open it again and tap START."
+        }
     }
 
-    private fun stopLogging(wipe: Boolean) {
+    /** Stops recording. The recorded days always stay on the phone. */
+    private fun stopLogging() {
         val intent = Intent(this, VoyageLoggerService::class.java).apply {
             action = VoyageLoggerService.ACTION_STOP
-            putExtra(VoyageLoggerService.EXTRA_WIPE, wipe)
         }
-        startService(intent)
+        try {
+            startService(intent)
+            Toast.makeText(this, "Recording stopped. The recorded days are kept.", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not stop. Please try again.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun flagCurrentMoment() {
         val intent = Intent(this, VoyageLoggerService::class.java).apply {
             action = VoyageLoggerService.ACTION_FLAG
         }
-        startService(intent)
+        try {
+            startService(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not mark. Please try again.", Toast.LENGTH_SHORT).show()
+        }
     }
 }

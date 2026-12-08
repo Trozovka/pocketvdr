@@ -36,16 +36,16 @@ Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, 
    a short note.
 4. **To see the track:** tap **SEND THE TRACK TO OPENCPN OR GOOGLE EARTH** and choose the last 12 hours,
    24 hours or 2 days.
-5. **When you sign off:** tap **I am leaving the ship: stop recording**. It stops and clears the phone. Tap
-   **Save a copy first** if you may need the record later.
+5. **To stop:** tap **STOP** beside **RECORDING** on the first page. The recorded days stay on the phone.
+   Tap **START** to record again. To clear the phone, use **Recorded days**, **Delete all recorded days**.
 
 ### What it does
 
 - Saves position, UTC time, speed, heading and satellites used, every 30 seconds (5 to 120 seconds in
   Settings).
 - Uses no mobile data. Recording needs no internet at all.
-- Three ways to send the track: **Open in OpenCPN** (GPX file), **Open in Google Earth** (KML file),
-  **Position list for Excel** (CSV file).
+- Three ways to send the track: **Save as .gpx for OpenCPN**, **Save as .kml for Google Earth**,
+  **Save as .csv for Excel**.
 - **Recorded days:** one line for each day. Send a day, delete a day, or delete all.
 - **Keep** (in Settings): all days, or the last 30 days, 7 days or 24 hours. Older days delete themselves.
 - No account, no ads.

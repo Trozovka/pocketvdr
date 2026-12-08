@@ -70,9 +70,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     ) { padding ->
         Surface(modifier = Modifier.padding(padding).fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Column(modifier = Modifier.fillMaxWidth().clickable { showHowTo = true }.padding(vertical = 8.dp)) {
-                    Text("How to use", fontWeight = FontWeight.Bold)
-                }
+                SettingsRowButton("How to use") { showHowTo = true }
                 UpdateAndSuggestRows(appDisplayName(context), appVersionName(context))
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 Text(statusMessage, style = MaterialTheme.typography.bodyMedium)
@@ -170,7 +168,7 @@ fun HowToScreen(onBack: () -> Unit) {
             "That is all",
             listOf(
                 "You can lock the phone and use it as usual.",
-                "If the phone is switched off and on, recording starts again by itself.",
+                "After the phone restarts, open the app once to check it says RECORDING.",
             ),
             number = 3,
         ),
@@ -189,9 +187,9 @@ fun HowToScreen(onBack: () -> Unit) {
         HowToCard(
             "The three files",
             listOf(
-                "Open in OpenCPN makes a GPX file: in OpenCPN use Route and Mark Manager, Tracks, Import GPX.",
-                "Open in Google Earth makes a KML file.",
-                "Position list for Excel makes a CSV file with every position and time.",
+                "${SendChoices.GPX}: in OpenCPN use Route and Mark Manager, Tracks, Import GPX.",
+                "${SendChoices.KML}.",
+                "${SendChoices.CSV}: every position and time.",
             ),
         ),
         HowToCard(
@@ -205,8 +203,9 @@ fun HowToScreen(onBack: () -> Unit) {
         HowToCard(
             "When you sign off",
             listOf(
-                "Tap I am leaving the ship: stop recording. It stops and deletes the record from the phone.",
-                "Tap Save a copy first if you may need the record later.",
+                "Tap STOP beside RECORDING. The recorded days stay on the phone.",
+                "Send a copy before you delete anything: claims can come months later.",
+                "To clear the phone: Recorded days, Delete all recorded days.",
             ),
         ),
         HowToCard(
