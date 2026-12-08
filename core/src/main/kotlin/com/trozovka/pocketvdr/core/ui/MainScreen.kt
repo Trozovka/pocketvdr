@@ -47,7 +47,8 @@ import com.trozovka.pocketvdr.core.logging.VoyageLoggerService
 import com.trozovka.pocketvdr.core.util.appDisplayName
 import com.trozovka.pocketvdr.core.util.appVersionName
 import com.trozovka.pocketvdr.core.util.formatDurationShort
-import com.trozovka.pocketvdr.core.util.formatLatLon
+import com.trozovka.pocketvdr.core.util.formatLatDegMin
+import com.trozovka.pocketvdr.core.util.formatLonDegMin
 import kotlinx.coroutines.delay
 
 @Composable
@@ -151,11 +152,14 @@ fun MainScreen(
                 val fixForDisplay = latestFix
                 if (fixForDisplay != null) {
                     val age = ((nowMillis - fixForDisplay.timestampMillis) / 1000).coerceAtLeast(0)
-                    Text(
-                        "Last position ${if (age < 90) "$age seconds" else "${age / 60} minutes"} ago: ${formatLatLon(fixForDisplay.latitude, fixForDisplay.longitude)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    val ageText = if (age < 90) "$age second${if (age == 1L) "" else "s"}" else "${age / 60} minutes"
+                    Text("Last position $ageText ago", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    // Lat and Lon stay whole: on a narrow phone Lon moves to the next line after the comma.
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                        Text("${formatLatDegMin(fixForDisplay.latitude)}, ", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text(formatLonDegMin(fixForDisplay.longitude), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
                 } else {
                     Text("Waiting for the first GPS position. Near a window or on deck is best.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 }
