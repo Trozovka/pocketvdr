@@ -61,7 +61,11 @@ class BootReceiver : BroadcastReceiver() {
                 ) {
                     RecordingRules.Start.OK -> {
                         Log.i(TAG, "Recording ${open.id} was open: starting it again")
-                        ContextCompat.startForegroundService(context, Intent(context, VoyageLoggerService::class.java))
+                        if (fromBackground) {
+                            ContextCompat.startForegroundService(context, Intent(context, VoyageLoggerService::class.java))
+                        } else {
+                            VoyageLoggerService.startFromApp(context)
+                        }
                     }
                     RecordingRules.Start.NO_LOCATION -> {
                         // Starting now would close the app. Wait for the user to tap START.

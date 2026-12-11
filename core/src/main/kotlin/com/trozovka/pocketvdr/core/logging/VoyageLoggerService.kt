@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -11,6 +12,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import com.trozovka.pocketvdr.core.data.FixEntity
 import com.trozovka.pocketvdr.core.data.FlagEventEntity
 import com.trozovka.pocketvdr.core.data.PocketVdrDatabase
@@ -153,8 +155,11 @@ class VoyageLoggerService : Service() {
                     }
                 }
             } catch (e: Exception) {
+                // For example location taken away just now (SecurityException). The open
+                // recording stays on the phone; START carries on with it.
                 Log.e(TAG, "Failed to start voyage logging", e)
                 _errorMessage.value = RecordingRules.NOTE_COULD_NOT_START
+                if (::locationSource.isInitialized) runCatching { locationSource.stop() }
                 _isRunning.value = false
                 wakeLock.release()
                 stopSelf()
@@ -354,5 +359,23 @@ class VoyageLoggerService : Service() {
 
         const val LOCATION_MISSING = RecordingRules.NOTE_LOCATION_MISSING
 
+        /**
+         * Starts recording while the app is open on the screen. A plain start is used, not
+         * startForegroundService: if Android then refuses the location notification (location
+         * taken away a moment ago), the service stops quietly. A service started with
+         * startForegroundService that stops without startForeground closes the app.
+         * Only Android 13 and older fall back to startForegroundService if the plain start is
+         * refused; Android 14 and later would refuse the location notification anyway, and the
+         * caller shows a note instead.
+         */
+        fun startFromApp(context: Context) {
+            val intent = Intent(context, VoyageLoggerService::class.java)
+            try {
+                context.startService(intent)
+            } catch (e: IllegalStateException) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw e
+                ContextCompat.startForegroundService(context, intent)
+            }
+        }
     }
 }

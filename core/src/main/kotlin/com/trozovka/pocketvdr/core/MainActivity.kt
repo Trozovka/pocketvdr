@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.trozovka.pocketvdr.core.data.VoyageRepository
 import com.trozovka.pocketvdr.core.logging.VoyageLoggerService
@@ -118,7 +117,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         try {
-            ContextCompat.startForegroundService(this, Intent(this, VoyageLoggerService::class.java))
+            VoyageLoggerService.startFromApp(this)
             permissionMessage = RecordingRules.noteAfterRecordingStarts(permissionMessage)
             Toast.makeText(this, "Recording started", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {

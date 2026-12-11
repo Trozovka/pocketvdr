@@ -7,8 +7,7 @@ import com.trozovka.pocketvdr.core.entitlement.EntitlementHost
 
 /**
  * Installs the Google Play entitlement manager. Play Billing's purchase sheet needs a live
- * Activity, so the current resumed Activity is tracked here instead of changing shared :core
- * (same approach as the PocketMOBAlert Play build).
+ * Activity, so the current resumed Activity is tracked here instead of changing shared :core.
  */
 class PlayApplication : Application() {
     private var resumedActivity: Activity? = null
