@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.height
@@ -25,7 +26,7 @@ fun MainDrawing(modifier: Modifier = Modifier) {
     // Position AND time: each ring on the track carries the time it was saved; the orange dot is now.
     Box(modifier = modifier.fillMaxWidth().padding(bottom = 8.dp).height(DRAWING_HEIGHT)) {
         Image(
-            painter = painterResource(R.drawable.main_drawing),
+            painter = painterResource(if (LocalScreenColors.current.night) R.drawable.main_drawing else R.drawable.main_drawing_day),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
         )
@@ -51,7 +52,7 @@ private fun TrackTimeLabels() {
     Layout(
         content = {
             TIME_MARKS.forEach { mark ->
-                Text(mark.time, color = OnDarkMuted, fontSize = 11.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false)
+                Text(mark.time, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false)
             }
         },
         modifier = Modifier.fillMaxSize(),

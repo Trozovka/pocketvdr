@@ -21,6 +21,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -40,7 +45,7 @@ import com.trozovka.pocketvdr.core.settings.AppPreferences
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, nightScreen: Boolean, onNightScreenChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val preferences = remember { AppPreferences(context) }
     var intervalSeconds by remember { mutableIntStateOf(preferences.logIntervalSeconds) }
@@ -116,6 +121,11 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 }
 
+                NightScreenRow(nightScreen) { on ->
+                    onNightScreenChange(on)
+                    android.widget.Toast.makeText(context, if (on) "Night screen on" else "Day screen on", android.widget.Toast.LENGTH_SHORT).show()
+                }
+
                 EntitlementHost.current().SettingsExtras()
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
@@ -138,6 +148,31 @@ fun SettingsScreen(onBack: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** One on/off line: Night screen. Tapping the words or the switch does the same. */
+@Composable
+private fun NightScreenRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    // By day the switch's grey parts are made darker, so the off position is clear on white.
+    val switchColors = if (LocalScreenColors.current.night) {
+        SwitchDefaults.colors()
+    } else {
+        SwitchDefaults.colors(
+            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 24.dp)
+            .heightIn(min = 52.dp)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text("Night screen", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = null, colors = switchColors)
     }
 }
 

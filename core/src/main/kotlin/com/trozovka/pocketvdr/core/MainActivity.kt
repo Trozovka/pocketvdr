@@ -65,15 +65,34 @@ class MainActivity : ComponentActivity() {
 
     private var permissionMessage by mutableStateOf<String?>(null)
 
+    /** Day screen (white) unless Night screen is on in Settings. */
+    private var nightScreen by mutableStateOf(false)
+
+    /** Bars and window background follow the Day or Night screen. The top bar is teal in both, so the status bar icons stay light. */
+    private fun applyScreenLook(night: Boolean) {
+        if (night) {
+            // Exactly as before the Day screen existed.
+            enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        } else {
+            // White page: dark navigation bar icons, so they show on white.
+            enableEdgeToEdge(
+                statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, NAV_BAR_DARK_SCRIM),
+            )
+        }
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (night) NIGHT_WINDOW else android.graphics.Color.WHITE))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preferences = AppPreferences(applicationContext)
         repository = VoyageRepository(applicationContext)
         // Set and forget: if a recording was open and Android had stopped the app, carry on.
         lifecycleScope.launch { com.trozovka.pocketvdr.core.logging.BootReceiver.resumeIfRecording(applicationContext, fromBackground = false) }
-        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        nightScreen = preferences.nightScreen
+        applyScreenLook(nightScreen)
         setContent {
-            TrozovkaTheme {
+            TrozovkaTheme(night = nightScreen) {
                 var screen by remember { mutableStateOf<Screen>(Screen.Main) }
                 BackHandler(enabled = screen != Screen.Main) { screen = Screen.Main }
 
@@ -104,10 +123,26 @@ class MainActivity : ComponentActivity() {
                         fixedTo = current.to,
                         fixedLabel = current.label,
                     )
-                    is Screen.Settings -> SettingsScreen(onBack = { screen = Screen.Main })
+                    is Screen.Settings -> SettingsScreen(
+                        onBack = { screen = Screen.Main },
+                        nightScreen = nightScreen,
+                        onNightScreenChange = { on ->
+                            preferences.nightScreen = on
+                            nightScreen = on
+                            applyScreenLook(on)
+                        },
+                    )
                 }
             }
         }
+    }
+
+    private companion object {
+        /** The Night screen background (Slate), behind the page while it opens. */
+        const val NIGHT_WINDOW = 0xFF263238.toInt()
+
+        /** Only used by Android versions that cannot draw dark navigation bar icons. */
+        const val NAV_BAR_DARK_SCRIM = 0x801B1B1B.toInt()
     }
 
     private fun startLogging() {

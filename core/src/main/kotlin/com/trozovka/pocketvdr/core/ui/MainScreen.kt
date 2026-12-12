@@ -123,7 +123,7 @@ fun MainScreen(
                 Text("Not recording", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
         val joinDays: @Composable () -> Unit = {
-                Button(onClick = onViewVoyages, colors = ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                Button(onClick = onViewVoyages, colors = quietButtonColors(), border = quietButtonBorder(), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                     Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
         }
@@ -135,12 +135,12 @@ fun MainScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text("RECORDING", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = RecordingGreen)
+                    Text("RECORDING", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = LocalScreenColors.current.recording)
                     OutlinedButton(
                         onClick = { showStopDialog = true },
-                        border = androidx.compose.foundation.BorderStroke(2.dp, Orange),
+                        border = androidx.compose.foundation.BorderStroke(2.dp, LocalScreenColors.current.attentionEdge),
                     ) {
-                        Text("STOP", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("STOP", color = LocalScreenColors.current.onAttentionOutlined, fontWeight = FontWeight.Bold)
                     }
                 }
                 startTimeMillis?.let {
@@ -165,7 +165,7 @@ fun MainScreen(
         val recButtons: @Composable () -> Unit = {
                 Button(
                     onClick = onFlagTapped,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    colors = ButtonDefaults.buttonColors(containerColor = LocalScreenColors.current.attentionFill),
                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
                 ) {
                     Text("MARK AN INCIDENT NOW", color = Color.White, fontWeight = FontWeight.Bold)
@@ -173,7 +173,7 @@ fun MainScreen(
                 Button(onClick = onSendTrack, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text("SEND THE TRACK TO OPENCPN OR GOOGLE EARTH", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-                Button(onClick = onViewVoyages, colors = ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                Button(onClick = onViewVoyages, colors = quietButtonColors(), border = quietButtonBorder(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
         }

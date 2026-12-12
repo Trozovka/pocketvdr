@@ -26,8 +26,8 @@ android {
         applicationId = "com.trozovka.pocketvdr.play"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.1.7"
+        versionCode = 13
+        versionName = "1.1.8"
     }
 
     signingConfigs {

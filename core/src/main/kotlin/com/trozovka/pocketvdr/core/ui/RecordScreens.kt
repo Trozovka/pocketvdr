@@ -134,8 +134,8 @@ fun DaysScreen(onBack: () -> Unit, onSend: (fromMillis: Long, toMillis: Long, la
                 HorizontalDivider()
             }
             if (days.isNotEmpty()) {
-                OutlinedButton(onClick = { deleteAll = true }, border = androidx.compose.foundation.BorderStroke(2.dp, Orange), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Text("Delete all recorded days", color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                OutlinedButton(onClick = { deleteAll = true }, border = androidx.compose.foundation.BorderStroke(2.dp, LocalScreenColors.current.attentionEdge), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                    Text("Delete all recorded days", color = LocalScreenColors.current.onAttentionOutlined, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
                 Text(
                     "To have old days delete themselves, see Keep in Settings.",
@@ -252,7 +252,7 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
                             onClick = { hours = h },
                             label = { Text(text, maxLines = 1, fontWeight = if (hours == h) FontWeight.Bold else FontWeight.Normal) },
                             colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Teal,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = androidx.compose.ui.graphics.Color.White,
                             ),
                         )

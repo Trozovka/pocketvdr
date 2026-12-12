@@ -62,7 +62,8 @@ private fun openOutside(context: Context, action: String, addresses: List<String
 fun SettingsRowButton(text: String, onClick: () -> Unit) {
     androidx.compose.material3.Button(
         onClick = onClick,
-        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = QuietButton, contentColor = androidx.compose.ui.graphics.Color.White),
+        colors = quietButtonColors(),
+        border = quietButtonBorder(),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 4.dp),
     ) {

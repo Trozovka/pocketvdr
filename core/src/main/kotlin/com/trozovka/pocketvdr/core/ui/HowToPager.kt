@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,10 +65,10 @@ fun HowToPager(cards: List<HowToCard>, onDone: () -> Unit, modifier: Modifier = 
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                Surface(color = SlateRaised, shape = RoundedCornerShape(16.dp), modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
+                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(16.dp), modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                     val words: @Composable () -> Unit = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            card.number?.let { Text("$it", fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, color = Teal) }
+                            card.number?.let { Text("$it", fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
                             Text(card.title, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
                         }
                         card.lines.forEach { Text(it, fontSize = 16.sp, lineHeight = 22.sp) }
@@ -102,7 +103,7 @@ fun HowToPager(cards: List<HowToCard>, onDone: () -> Unit, modifier: Modifier = 
             // Page dots: only a picture, the card itself is what a screen reader reads.
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.clearAndSetSemantics { }) {
                 cards.indices.forEach { i ->
-                    Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(if (i == state.currentPage) Teal else OnDarkMuted.copy(alpha = 0.4f)))
+                    Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(if (i == state.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)))
                 }
             }
             TextButton(onClick = { if (last) onDone() else scope.launch { state.animateScrollToPage(state.currentPage + 1) } }) {

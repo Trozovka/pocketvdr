@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- White window behind the page while the app opens, so the Day screen (the default)
+         never shows a dark flash first. The app sets the Night colour itself when Night screen is on. -->
+    <style name="Theme.PocketVdr" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

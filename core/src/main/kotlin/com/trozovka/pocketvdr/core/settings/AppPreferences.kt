@@ -18,7 +18,13 @@ class AppPreferences(context: Context) {
         get() = prefs.getInt(KEY_KEEP_DAYS, 0)
         set(value) = prefs.edit().putInt(KEY_KEEP_DAYS, value).apply()
 
+    /** Night screen (dark). Off by default: the Day screen is white. */
+    var nightScreen: Boolean
+        get() = prefs.getBoolean(KEY_NIGHT_SCREEN, false)
+        set(value) = prefs.edit().putBoolean(KEY_NIGHT_SCREEN, value).apply()
+
     companion object {
+        private const val KEY_NIGHT_SCREEN = "night_screen"
         private const val KEY_KEEP_DAYS = "keep_days"
         val KEEP_CHOICES = listOf(0 to "All days", 30 to "Last 30 days", 7 to "Last 7 days", 1 to "Last 24 hours")
         private const val PREFS_NAME = "pocketvdr_app_prefs"
