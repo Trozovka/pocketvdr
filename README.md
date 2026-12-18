@@ -7,8 +7,16 @@ long as you are on board.
 **Why it matters.** After an incident the first question is where the ship was, and when. You then have your own track with exact times, beside the ship's own records. You
 can mark the moment of an incident with one tap, and open the track in OpenCPN or Google Earth.
 
-Free and open source (GPLv3). Nothing to buy, no limit on recording, and every recorded day can be sent.
-The app has no internet permission.
+**Free. Nothing to buy, no internet, no SIM.** Open source (GPLv3). No limit on recording, and every
+recorded day can be sent. The app has no internet permission.
+
+**Best on a spare phone.** An old Android phone (Android 8 or newer) is enough. Install PocketVDR, under 2 MB, press Start, and leave the phone on a charger near a bridge window, where your company's rules allow. Keep it clear of the magnetic compass and out of direct sun.
+
+It then keeps your own record of position, speed, heading and time, beside the ship's own records. You need such a record on the day you least expect it. A second record is better than none.
+
+It also runs on your everyday phone. GPS running all day uses battery, so a spare phone on a charger is the better place for it.
+
+A personal record. Not a type-approved VDR.
 
 
 Made by **John Winsome Munar**, Master Mariner ([captainmunar.com](https://captainmunar.com) · [GitHub](https://github.com/Trozovka)).
@@ -58,8 +66,8 @@ Every change is recorded here on GitHub. Automated tests run before a version go
 - **Recorded days** (in Settings): one line for each day. Send a day, delete a day, or delete all.
 - **Keep** (in Settings): all days, or the last 30 days, 7 days or 24 hours. Older days delete themselves.
 - No account, no ads, nothing to buy.
-- Easy on the battery: with the screen off the phone collects positions by itself and hands them over in
-  batches, so it can sleep in between.
+- With the screen off the phone collects positions by itself and hands them over in batches, so it can
+  sleep in between.
 
 ### Get the app
 
