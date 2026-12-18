@@ -65,7 +65,7 @@ Every change is recorded here on GitHub. Automated tests run before a version go
 
 ### Get the app
 
-- **Google Play:** the app is in closed testing now and opens to everyone when Google approves it. The link will be put here and on [captainmunar.com](https://captainmunar.com).
+- **Google Play:** [PocketVDR on Google Play](https://play.google.com/store/apps/details?id=com.trozovka.pocketvdr.play). Free.
 - **Direct download, for phones without Google Play:** the APK is on
   **[GitHub Releases](https://github.com/Trozovka/pocketvdr/releases)**, also reached from
   [captainmunar.com](https://captainmunar.com). Android asks you to allow installs from this source the first
