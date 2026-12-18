@@ -24,9 +24,9 @@ object RecordingRules {
         NEEDS_APP_OPEN,
     }
 
-    const val NOTE_LOCATION_MISSING = "Recording is paused: Location is not allowed for the app. Tap START and allow Location to carry on."
-    const val NOTE_PAUSED = "Recording is paused. Open the app and tap START to carry on."
-    const val NOTE_COULD_NOT_START = "Recording could not start. Check that Location is on and the phone has free storage, then tap START."
+    const val NOTE_LOCATION_MISSING = "Recording is paused: Location is not allowed for the app. Tap the Start button and allow Location to carry on."
+    const val NOTE_PAUSED = "Recording is paused. Open the app and tap the Start button to carry on."
+    const val NOTE_COULD_NOT_START = "Recording could not start. Check that Location is on and the phone has free storage, then tap the Start button."
 
     /**
      * The front-page note once recording is running again: notes that say recording is paused

@@ -20,9 +20,7 @@ import com.trozovka.pocketvdr.core.settings.AppPreferences
 import com.trozovka.pocketvdr.core.ui.DaysScreen
 import com.trozovka.pocketvdr.core.ui.SendScreen
 import com.trozovka.pocketvdr.core.ui.MainScreen
-import com.trozovka.pocketvdr.core.ui.ReviewScreen
 import com.trozovka.pocketvdr.core.ui.SettingsScreen
-import com.trozovka.pocketvdr.core.ui.VoyageListScreen
 import com.trozovka.pocketvdr.core.util.appDisplayName
 import com.trozovka.pocketvdr.core.logging.LocationAccess
 import com.trozovka.pocketvdr.core.logging.RecordingRules
@@ -94,7 +92,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             TrozovkaTheme(night = nightScreen) {
                 var screen by remember { mutableStateOf<Screen>(Screen.Main) }
-                BackHandler(enabled = screen != Screen.Main) { screen = Screen.Main }
+                // Recorded days and Send open from Settings, so Back returns there.
+                fun back(from: Screen): Screen = when (from) {
+                    is Screen.Send -> if (from.backToDays) Screen.Days else Screen.Settings
+                    is Screen.Days -> Screen.Settings
+                    else -> Screen.Main
+                }
+                BackHandler(enabled = screen != Screen.Main) { screen = back(screen) }
 
                 when (val current = screen) {
                     is Screen.Main -> MainScreen(
@@ -105,20 +109,18 @@ class MainActivity : ComponentActivity() {
                         permissionMessage = permissionMessage,
                         onDismissPermissionMessage = { permissionMessage = null },
                         onStopRequested = ::stopLogging,
-                        onSendTrack = { screen = Screen.Send() },
                         onFlagTapped = ::flagCurrentMoment,
                         onNoteSaved = { flagId, note ->
                             lifecycleScope.launch { repository.updateFlagNote(flagId, note) }
                         },
-                        onViewVoyages = { screen = Screen.Days },
                         onOpenSettings = { screen = Screen.Settings },
                     )
                     is Screen.Days -> DaysScreen(
-                        onBack = { screen = Screen.Main },
+                        onBack = { screen = back(current) },
                         onSend = { from, to, label -> screen = Screen.Send(from, to, label, backToDays = true) },
                     )
                     is Screen.Send -> SendScreen(
-                        onBack = { screen = if (current.backToDays) Screen.Days else Screen.Main },
+                        onBack = { screen = back(current) },
                         fixedFrom = current.from,
                         fixedTo = current.to,
                         fixedLabel = current.label,
@@ -131,6 +133,8 @@ class MainActivity : ComponentActivity() {
                             nightScreen = on
                             applyScreenLook(on)
                         },
+                        onOpenDays = { screen = Screen.Days },
+                        onSendTrack = { screen = Screen.Send() },
                     )
                 }
             }
@@ -145,6 +149,18 @@ class MainActivity : ComponentActivity() {
         const val NAV_BAR_DARK_SCRIM = 0x801B1B1B.toInt()
     }
 
+    // While the app is on the screen the position is live. Off the screen the recorder
+    // saves in batches, so the phone can sleep between them.
+    override fun onStart() {
+        super.onStart()
+        VoyageLoggerService.setAppOnScreen(true)
+    }
+
+    override fun onStop() {
+        VoyageLoggerService.setAppOnScreen(false)
+        super.onStop()
+    }
+
     private fun startLogging() {
         // Never start the location service without location: Android would close the app.
         if (!LocationAccess.hasLocation(this)) {
@@ -156,7 +172,7 @@ class MainActivity : ComponentActivity() {
             permissionMessage = RecordingRules.noteAfterRecordingStarts(permissionMessage)
             Toast.makeText(this, "Recording started", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            permissionMessage = "Recording could not start. Close the app, open it again and tap START."
+            permissionMessage = "Recording could not start. Close the app, open it again and tap the Start button."
         }
     }
 

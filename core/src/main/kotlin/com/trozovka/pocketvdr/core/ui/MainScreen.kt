@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.trozovka.pocketvdr.core.entitlement.EntitlementHost
 import com.trozovka.pocketvdr.core.logging.VoyageLoggerService
 import com.trozovka.pocketvdr.core.util.appDisplayName
 import com.trozovka.pocketvdr.core.util.appVersionName
@@ -55,10 +54,8 @@ import kotlinx.coroutines.delay
 fun MainScreen(
     onStartRequested: () -> Unit,
     onStopRequested: () -> Unit,
-    onSendTrack: () -> Unit = {},
     onFlagTapped: () -> Unit,
     onNoteSaved: (flagId: Long, note: String) -> Unit,
-    onViewVoyages: () -> Unit,
     onOpenSettings: () -> Unit,
     permissionMessage: String? = null,
     onDismissPermissionMessage: () -> Unit = {},
@@ -74,7 +71,6 @@ fun MainScreen(
     var showNoteDialog by remember { mutableStateOf(false) }
     var showStopDialog by remember { mutableStateOf(false) }
     var noteText by remember { mutableStateOf("") }
-    var statusMessage by remember { mutableStateOf("") }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(lastFlagId) {
@@ -82,10 +78,6 @@ fun MainScreen(
             noteText = ""
             showNoteDialog = true
         }
-    }
-
-    LaunchedEffect(Unit) {
-        statusMessage = EntitlementHost.current().statusMessage(System.currentTimeMillis())
     }
 
     LaunchedEffect(isRunning) {
@@ -110,39 +102,24 @@ fun MainScreen(
         }
         val joinWords: @Composable () -> Unit = {
                 // First thing on the screen: what the app is, in one sentence. The rest is in How to use.
-                Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Your own record of the voyage", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("The phone saves the ship's position and time, offline.", style = MaterialTheme.typography.bodyLarge)
-                }
+                Text(
+                    "Your own record of the voyage",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
         }
-        val joinStart: @Composable () -> Unit = {
-                Button(onClick = onStartRequested, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Text("I HAVE JOINED THE SHIP: START RECORDING", fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 6.dp))
-                }
-                // The status, right under the button.
-                Text("Not recording", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-        }
-        val joinDays: @Composable () -> Unit = {
-                Button(onClick = onViewVoyages, colors = quietButtonColors(), border = quietButtonBorder(), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Text("Recorded days", fontWeight = FontWeight.Bold)
-                }
+        // One control for the whole page: tap to start, tap again to stop (it asks first).
+        val power: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { size ->
+            PowerButton(
+                running = isRunning,
+                starting = false,
+                size = size,
+                onClick = { if (isRunning) showStopDialog = true else onStartRequested() },
+            )
         }
         val recStatus: @Composable () -> Unit = {
                 val days = startTimeMillis?.let { ((nowMillis - it) / 86_400_000L).toInt() } ?: 0
-                // The state and the Stop control on one line, so recording can always be stopped from here.
-                androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("RECORDING", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = LocalScreenColors.current.recording)
-                    OutlinedButton(
-                        onClick = { showStopDialog = true },
-                        border = androidx.compose.foundation.BorderStroke(2.dp, LocalScreenColors.current.attentionEdge),
-                    ) {
-                        Text("STOP", color = LocalScreenColors.current.onAttentionOutlined, fontWeight = FontWeight.Bold)
-                    }
-                }
                 startTimeMillis?.let {
                     Text(
                         "since ${com.trozovka.pocketvdr.core.util.formatLocalTimestamp(it).dropLast(3)}" + if (days >= 1) " ($days day${if (days == 1) "" else "s"})" else "",
@@ -158,23 +135,22 @@ fun MainScreen(
                     Text(formatLatDegMin(fixForDisplay.latitude), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     Text(formatLonDegMin(fixForDisplay.longitude), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 } else {
-                    Text("Waiting for the first GPS position. Near a window or on deck is best.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        "Waiting for the first GPS position. Near a window or on deck is best.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
-
         }
         val recButtons: @Composable () -> Unit = {
+                // The one action that cannot wait for a menu.
                 Button(
                     onClick = onFlagTapped,
                     colors = ButtonDefaults.buttonColors(containerColor = LocalScreenColors.current.attentionFill),
-                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("MARK AN INCIDENT NOW", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-                Button(onClick = onSendTrack, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Text("SEND THE TRACK TO OPENCPN OR GOOGLE EARTH", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
-                Button(onClick = onViewVoyages, colors = quietButtonColors(), border = quietButtonBorder(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Text("Recorded days", fontWeight = FontWeight.Bold)
                 }
         }
         val notes: @Composable () -> Unit = {
@@ -188,15 +164,6 @@ fun MainScreen(
                 TextButton(onClick = onDismissPermissionMessage) {
                     Text("OK")
                 }
-            }
-
-            if (statusMessage.isNotBlank()) {
-                Text(
-                    statusMessage,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
             }
 
             loggingError?.let { message ->
@@ -232,7 +199,8 @@ fun MainScreen(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, top = 0.dp, end = 24.dp, bottom = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (!isRunning) { joinStart(); joinDays() } else recButtons()
+                    Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { power(120.dp) }
+                    if (isRunning) { Box(Modifier.padding(top = 12.dp)) { recButtons() } }
                     notes()
                 }
             }
@@ -251,11 +219,13 @@ fun MainScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
             ) {
                 MainDrawing()
+                if (!isRunning) joinWords()
+                power(152.dp)
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (!isRunning) joinWords() else recStatus()
-                }
-                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (!isRunning) { joinStart(); joinDays() } else recButtons()
+                    if (isRunning) {
+                        recStatus()
+                        Box(Modifier.padding(top = 20.dp)) { recButtons() }
+                    }
                     notes()
                 }
             }
@@ -268,7 +238,7 @@ fun MainScreen(
         AlertDialog(
             onDismissRequest = { showStopDialog = false },
             title = { Text("Stop recording?") },
-            text = { Text("The recorded days stay on the phone. Tap START to record again.") },
+            text = { Text("The recorded days stay on the phone. Tap the button to record again.") },
             confirmButton = {
                 Button(onClick = {
                     showStopDialog = false

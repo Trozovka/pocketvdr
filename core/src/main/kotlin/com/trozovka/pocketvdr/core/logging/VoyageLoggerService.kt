@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -20,13 +21,13 @@ import com.trozovka.pocketvdr.core.data.VoyageEntity
 import com.trozovka.pocketvdr.core.location.LocationSource
 import com.trozovka.pocketvdr.core.location.VoyageFix
 import com.trozovka.pocketvdr.core.settings.AppPreferences
-import com.trozovka.toolkit.reliability.WakeLockController
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,21 +38,24 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Foreground service owning the wake lock, the location callback, and the batched write path
- * into local SQLite (via Room). Fixes are buffered in memory and flushed periodically (or once
- * the buffer fills), rather than one disk write per fix -- a multi-hour voyage at a 5-10s
- * interval would otherwise mean thousands of tiny writes and real flash wear/jank.
+ * Foreground service owning the location callback and the batched write path into local SQLite
+ * (via Room). Positions are buffered in memory and written in groups, not one disk write each.
+ *
+ * Battery: no wake lock is held while recording. With the app off the screen the phone hands
+ * positions over in batches (see LocationSource) and may sleep in between; a wake lock is taken
+ * only for the few seconds a batch needs to reach the database.
  */
 class VoyageLoggerService : Service() {
 
     // A database or GPS error inside a background job must never close the app.
     private val errorHandler = CoroutineExceptionHandler { _, e ->
         Log.e(TAG, "Background job failed", e)
-        _errorMessage.value = "Something went wrong while saving. If the page does not say RECORDING, tap START."
+        _errorMessage.value = "Something went wrong while saving. If the page does not say Recording, tap the Start button."
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + errorHandler)
     private var flushJob: Job? = null
-    private lateinit var wakeLock: WakeLockController
+    private lateinit var saveLock: PowerManager.WakeLock
+    private val incoming = Channel<List<VoyageFix>>(Channel.UNLIMITED)
     private lateinit var locationSource: LocationSource
     private lateinit var database: PocketVdrDatabase
 
@@ -64,7 +68,9 @@ class VoyageLoggerService : Service() {
     override fun onCreate() {
         super.onCreate()
         database = PocketVdrDatabase.getInstance(applicationContext)
-        wakeLock = WakeLockController(applicationContext, "$packageName:VoyageLoggerWakeLock")
+        saveLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:SaveBatch")
+            .apply { setReferenceCounted(false) }
         // startForeground is called in onStartCommand, only for a real start. A Stop or Mark
         // sent to a service that is not running must not try to become a location service.
     }
@@ -115,7 +121,6 @@ class VoyageLoggerService : Service() {
     }
 
     private fun startLogging() {
-        wakeLock.acquire()
         val preferences = AppPreferences(applicationContext)
         val intervalMillis = preferences.logIntervalSeconds * 1000L
 
@@ -133,14 +138,25 @@ class VoyageLoggerService : Service() {
                 _activeVoyageId.value = voyageId
                 _startTimeMillis.value = startTimeMillis
 
-                locationSource = LocationSource(applicationContext, intervalMillis)
-                locationSource.start()
+                locationSource = LocationSource(applicationContext, intervalMillis) { fixes ->
+                    // Main thread, the phone is awake only for this call: hold it awake until
+                    // the batch is saved (released in the collector below; 10 s at the most).
+                    saveLock.acquire(SAVE_LOCK_MILLIS)
+                    incoming.trySend(fixes)
+                }
+                locationSource.start(live = _appOnScreen.value)
 
+                // One collector, so batches are saved in the order they arrive.
                 launch {
-                    locationSource.fixes.collect { fix ->
-                        fix?.let { onNewFix(voyageId, it) }
+                    for (fixes in incoming) {
+                        try {
+                            onNewFixes(voyageId, fixes)
+                        } finally {
+                            if (incoming.isEmpty && saveLock.isHeld) saveLock.release()
+                        }
                     }
                 }
+                launch { _appOnScreen.collect { locationSource.setLive(it) } }
 
                 flushJob = launch {
                     var sinceTidy = TIDY_INTERVAL_MILLIS // tidy once at the start, then hourly
@@ -161,15 +177,14 @@ class VoyageLoggerService : Service() {
                 _errorMessage.value = RecordingRules.NOTE_COULD_NOT_START
                 if (::locationSource.isInitialized) runCatching { locationSource.stop() }
                 _isRunning.value = false
-                wakeLock.release()
                 stopSelf()
             }
         }
     }
 
-    private suspend fun onNewFix(voyageId: Long, fix: VoyageFix) {
-        val shouldFlushNow = bufferMutex.withLock {
-            buffer.add(
+    private suspend fun onNewFixes(voyageId: Long, fixes: List<VoyageFix>) {
+        val buffered = bufferMutex.withLock {
+            fixes.mapTo(buffer) { fix ->
                 FixEntity(
                     voyageId = voyageId,
                     timestampMillis = fix.timestampMillis,
@@ -179,12 +194,14 @@ class VoyageLoggerService : Service() {
                     headingDegrees = fix.headingDegrees,
                     altitudeMeters = fix.altitudeMeters,
                     satellitesUsed = fix.satellitesUsed,
-                ),
-            )
-            buffer.size >= FLUSH_BATCH_SIZE
+                )
+            }
+            buffer.size
         }
-        _latestFix.value = fix
-        if (shouldFlushNow) flush()
+        _latestFix.value = fixes.last()
+        // Off the screen the timer below may not run for minutes (the phone sleeps), so a
+        // batch is written at once. On the screen, writes are grouped as before.
+        if (buffered >= FLUSH_BATCH_SIZE || !_appOnScreen.value) flush()
     }
 
     private suspend fun flush() {
@@ -244,7 +261,6 @@ class VoyageLoggerService : Service() {
             } catch (e: Exception) {
                 Log.e(TAG, "Could not finish stopping cleanly", e)
             } finally {
-                wakeLock.release()
                 activeVoyageId = -1L
                 _isRunning.value = false
                 _activeVoyageId.value = null
@@ -291,16 +307,16 @@ class VoyageLoggerService : Service() {
     }
 
     override fun onDestroy() {
-        // Android may end the service without a Stop: leave no GPS or wake lock running.
+        // Android may end the service without a Stop: leave no GPS running.
         if (_isRunning.value) {
             if (::locationSource.isInitialized) runCatching { locationSource.stop() }
-            wakeLock.release()
             _isRunning.value = false
             _activeVoyageId.value = null
             _latestFix.value = null
             _startTimeMillis.value = null
         }
         scope.cancel()
+        if (saveLock.isHeld) saveLock.release()
         super.onDestroy()
     }
 
@@ -314,10 +330,18 @@ class VoyageLoggerService : Service() {
         private const val FLUSH_INTERVAL_MILLIS = 30_000L
         private const val FLUSH_BATCH_SIZE = 20
         private const val TIDY_INTERVAL_MILLIS = 3_600_000L
+        private const val SAVE_LOCK_MILLIS = 10_000L
         const val EXTRA_WIPE = "extra_wipe"
         const val ACTION_STOP = "com.trozovka.pocketvdr.core.action.STOP"
         const val ACTION_FLAG = "com.trozovka.pocketvdr.core.action.FLAG"
         const val EXTRA_NOTE = "extra_note"
+
+        /** True while the app is on the screen: positions then arrive live, not in batches. */
+        private val _appOnScreen = MutableStateFlow(false)
+
+        fun setAppOnScreen(onScreen: Boolean) {
+            _appOnScreen.value = onScreen
+        }
 
         private val _isRunning = MutableStateFlow(false)
         val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()

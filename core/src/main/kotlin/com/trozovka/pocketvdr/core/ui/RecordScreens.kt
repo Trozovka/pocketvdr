@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import com.trozovka.pocketvdr.core.data.DaySummary
 import com.trozovka.pocketvdr.core.data.FixEntity
 import com.trozovka.pocketvdr.core.data.VoyageRepository
-import com.trozovka.pocketvdr.core.entitlement.EntitlementHost
 import com.trozovka.pocketvdr.core.export.CsvExporter
 import com.trozovka.pocketvdr.core.export.ExportFileSharer
 import com.trozovka.pocketvdr.core.export.GpxExporter
@@ -100,11 +99,9 @@ fun DaysScreen(onBack: () -> Unit, onSend: (fromMillis: Long, toMillis: Long, la
     val repository = remember { VoyageRepository(context) }
     val offset = remember { TimeZone.getDefault().getOffset(System.currentTimeMillis()).toLong() }
     val days by repository.observeDays(offset).collectAsState(initial = emptyList())
-    var cutoff by remember { mutableStateOf<Long?>(null) }
     var deleteDay by remember { mutableStateOf<DaySummary?>(null) }
     var deleteAll by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { cutoff = EntitlementHost.current().historicalAccessCutoffMillis(System.currentTimeMillis()) }
 
     Scaffold(topBar = { Bar("Recorded days", onBack) }) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -114,17 +111,16 @@ fun DaysScreen(onBack: () -> Unit, onSend: (fromMillis: Long, toMillis: Long, la
                 Text("One line for each day. The newest is on top.", style = MaterialTheme.typography.bodySmall)
             }
             days.forEach { day ->
-                val locked = cutoff != null && day.lastMillis < cutoff!!
                 val date = LocalDate.ofEpochDay(day.day).format(DAY_FORMAT)
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(date, fontWeight = FontWeight.Bold)
                         Text(
-                            "${clock(day.firstMillis)} to ${clock(day.lastMillis)}, ${day.count} position${if (day.count == 1) "" else "s"}" + if (locked) "  (sending older days needs Pro)" else "",
+                            "${clock(day.firstMillis)} to ${clock(day.lastMillis)}, ${day.count} position${if (day.count == 1) "" else "s"}",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    IconButton(enabled = !locked, onClick = { onSend(day.firstMillis, day.lastMillis, LocalDate.ofEpochDay(day.day).toString()) }) {
+                    IconButton(onClick = { onSend(day.firstMillis, day.lastMillis, LocalDate.ofEpochDay(day.day).toString()) }) {
                         Icon(Icons.Filled.Share, contentDescription = "Send the track of $date")
                     }
                     IconButton(onClick = { deleteDay = day }) {
@@ -189,7 +185,6 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
     val scope = rememberCoroutineScope()
     val periods = remember { listOf(12 to "12 hours", 24 to "24 hours", 48 to "2 days") }
     var hours by remember { mutableIntStateOf(24) }
-    var cutoff by remember { mutableStateOf<Long?>(null) }
     var count by remember { mutableStateOf<Int?>(null) }
     // The extension of the file being made, so the tapped button shows Preparing... at once.
     var working by remember { mutableStateOf<String?>(null) }
@@ -200,10 +195,7 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
     val from = fixedFrom ?: (now - hours * 3_600_000L)
     val to = fixedTo ?: now
     val label = fixedLabel ?: "last-${hours}h"
-    // Without the Pro unlock, once the first month is over, only the last 24 hours can be sent.
-    val locked = cutoff != null && from < cutoff!! - 60_000L
 
-    LaunchedEffect(Unit) { cutoff = EntitlementHost.current().historicalAccessCutoffMillis(System.currentTimeMillis()) }
     LaunchedEffect(from, to) { count = repository.fixCountInRange(from, to) }
 
     fun send(extension: String, mime: String, build: (name: String, fixes: List<FixEntity>, flags: List<com.trozovka.pocketvdr.core.data.FlagEventEntity>) -> String) {
@@ -268,13 +260,7 @@ fun SendScreen(onBack: () -> Unit, fixedFrom: Long? = null, fixedTo: Long? = nul
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            if (locked) {
-                Text(
-                    "Free sends the last 24 hours. Pro sends any day and the whole record.",
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            val can = !locked && !busy && (count ?: 0) > 0
+            val can = !busy && (count ?: 0) > 0
             // The tapped button keeps its colour and reads Preparing... while the file is made.
             @Composable
             fun SendButton(extension: String, label: String, onClick: () -> Unit) {

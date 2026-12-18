@@ -7,9 +7,8 @@ long as you are on board.
 **Why it matters.** After an incident the first question is where the ship was, and when. You then have your own track with exact times, beside the ship's own records. You
 can mark the moment of an incident with one tap, and open the track in OpenCPN or Google Earth.
 
-One app, open source (GPLv3). Recording is free and has no limit. For the first 30 days every recorded day can
-be looked at and sent; after that the last 24 hours can be sent. A one-time Pro unlock inside the app gives any
-day and the whole record.
+Free and open source (GPLv3). Nothing to buy, no limit on recording, and every recorded day can be sent.
+The app has no internet permission.
 
 
 Made by **John Winsome Munar**, Master Mariner ([captainmunar.com](https://captainmunar.com) · [GitHub](https://github.com/Trozovka)).
@@ -38,16 +37,16 @@ Every change is recorded here on GitHub. Automated tests run before a version go
 
 ### How to use it
 
-1. **When you join the ship:** tap **I HAVE JOINED THE SHIP: START RECORDING**. Allow Location (choose
-   Precise) and Notifications, and allow the battery exemption so Android does not stop the app.
+1. **When you join the ship:** tap the round **Start** button. Allow Location (choose Precise) and
+   Notifications, and allow the battery exemption so Android does not stop the app.
 2. **Forget it.** Lock the phone and use it as usual. If the phone is switched off and on, recording starts
    again by itself.
 3. **If something happens:** tap **MARK AN INCIDENT NOW**. The exact time and position are saved. You can add
    a short note.
-4. **To see the track:** tap **SEND THE TRACK TO OPENCPN OR GOOGLE EARTH** and choose the last 12 hours,
-   24 hours or 2 days.
-5. **To stop:** tap **STOP** beside **RECORDING** on the first page. The recorded days stay on the phone.
-   Tap **START** to record again. To clear the phone, use **Recorded days**, **Delete all recorded days**.
+4. **To see the track:** open Settings (the gear, top right), tap **Send the track to OpenCPN or Google
+   Earth** and choose the last 12 hours, 24 hours or 2 days.
+5. **To stop:** tap the round button again. The recorded days stay on the phone. Tap it once more to record
+   again. To clear the phone, open Settings, **Recorded days**, **Delete all recorded days**.
 
 ### What it does
 
@@ -56,16 +55,11 @@ Every change is recorded here on GitHub. Automated tests run before a version go
 - Uses no mobile data. Recording needs no internet at all.
 - Three ways to send the track: **Save as .gpx for OpenCPN**, **Save as .kml for Google Earth**,
   **Save as .csv for Excel**.
-- **Recorded days:** one line for each day. Send a day, delete a day, or delete all.
+- **Recorded days** (in Settings): one line for each day. Send a day, delete a day, or delete all.
 - **Keep** (in Settings): all days, or the last 30 days, 7 days or 24 hours. Older days delete themselves.
-- No account, no ads.
-
-### Free and Pro
-
-- **Free:** recording always works and has no limit. For the first 30 days after you first open the app,
-  every recorded day can be looked at and sent. After that, the last 24 hours can be sent.
-- **Pro unlock (one-time, inside the app):** look back at and send any day and the whole record. You buy it
-  once in Settings, under **Pro**, with the **Buy Pro** button.
+- No account, no ads, nothing to buy.
+- Easy on the battery: with the screen off the phone collects positions by itself and hands them over in
+  batches, so it can sleep in between.
 
 ### Get the app
 
@@ -73,8 +67,7 @@ Every change is recorded here on GitHub. Automated tests run before a version go
 - **Direct download, for phones without Google Play:** the APK is on
   **[GitHub Releases](https://github.com/Trozovka/pocketvdr/releases)**, also reached from
   [captainmunar.com](https://captainmunar.com). Android asks you to allow installs from this source the first
-  time. That is normal for a download outside Google Play. The Pro unlock is bought through Google Play, so the
-  direct download has the free features.
+  time. That is normal for a download outside Google Play. Both downloads are the same free app.
 
 Open the app and follow "How to use it" above.
 
@@ -98,11 +91,10 @@ Questions or a fault to report: hello@captainmunar.com.
 ### Tech stack
 
 - Kotlin + Jetpack Compose, MVVM.
-- Three Gradle modules: `:core` (recording service, SQLite via Room, GPX/KML/CSV/NMEA export, the free and Pro
-  rules, and all screens), `:play` (the Google Play build, with the Pro unlock through Google Play Billing) and
-  `:app` (the direct-download build, without billing). Internal package names still say `lite`; they are kept
-  so existing installs keep updating.
-- The foreground-service, wake-lock and battery-exemption pattern comes from
+- Three Gradle modules: `:core` (recording service, SQLite via Room, GPX/KML/CSV/NMEA export and all
+  screens), `:play` (the Google Play build) and `:app` (the direct-download build). Internal package names
+  still say `lite`; they are kept so existing installs keep updating.
+- The foreground-service and battery-exemption pattern comes from
   [trozovka-android-toolkit](https://github.com/Trozovka/trozovka-android-toolkit) as a git submodule
   (module `:reliability`), shared with
   [GPS Server for OpenCPN](https://github.com/Trozovka/gps-server-for-opencpn).
@@ -112,20 +104,16 @@ Not a fork: written from scratch.
 
 ### Technical details
 
-- Location from `FusedLocationProviderClient` with a `LocationManager` fallback, plus a live `GnssStatus`
-  satellite count.
-- Android foreground service with a partial wake lock; survives Doze once the battery-optimization exemption is granted.
-- The first 30 days are counted on the phone itself (no account). Without the Pro unlock, the rule after that
-  is in `core/.../entitlement/FreeEntitlementManager.kt`; the Pro unlock is in
-  `play/.../PlayEntitlementManager.kt`.
-- The direct-download build has no `INTERNET` permission. The Google Play build has it only so Google Play
-  Billing can work.
+- Location from `FusedLocationProviderClient` with a `LocationManager` fallback. While the app is on the
+  screen positions arrive live, with a `GnssStatus` satellite count. Off the screen they arrive in batches.
+- Android foreground service. No wake lock is held while recording; one is taken only for the few seconds a
+  batch needs to reach the database. Survives Doze once the battery-optimization exemption is granted.
+- Neither build has the `INTERNET` permission.
 
-### Why no map tiles
+### Why no map
 
-The review "map" is a plain Compose Canvas plot of the raw lat/lon points, not a basemap. A tile map
-(e.g. osmdroid's online tiles) needs the network, and this app does not use the network for recording or
-review. So the review screen stays fully offline, at the cost of no coastlines under the track.
+The app draws no chart. A tile map needs the network, and this app never uses the network. The track is
+looked at in OpenCPN or Google Earth, which the seafarer already has.
 
 ### Build from source
 
@@ -140,9 +128,6 @@ echo "sdk.dir=/path/to/your/android-sdk" > local.properties
 ./gradlew :app:assembleDebug   # the direct-download build, app/build/outputs/apk/debug/
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
-
-A build you make yourself is signed with your own key, so Google Play Billing will not answer it and Pro
-cannot be bought in it; see the licence note below.
 
 ## Licence
 

@@ -26,8 +26,8 @@ android {
         applicationId = "com.trozovka.pocketvdr.play"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.1.8"
+        versionCode = 14
+        versionName = "1.2.0"
     }
 
     signingConfigs {
@@ -65,15 +65,4 @@ android {
 
 dependencies {
     implementation(project(":core"))
-    // billing-ktx pulls in the base billing artifact and adds the suspend-fun wrappers
-    // (queryPurchasesAsync, queryProductDetails, acknowledgePurchase) used in
-    // PlayEntitlementManager -- verify this is still the latest stable version before
-    // first real release; Google revs this library fairly often.
-    implementation("com.android.billingclient:billing-ktx:8.3.0")
-
-    // Settings UI piece (Buy Pro) lives in this module, so it needs Compose like :core.
-    val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
-    implementation(composeBom)
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.material3:material3")
 }

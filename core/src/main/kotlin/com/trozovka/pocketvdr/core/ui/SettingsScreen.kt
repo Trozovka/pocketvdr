@@ -40,24 +40,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.trozovka.pocketvdr.core.entitlement.EntitlementHost
 import com.trozovka.pocketvdr.core.settings.AppPreferences
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, nightScreen: Boolean, onNightScreenChange: (Boolean) -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    nightScreen: Boolean,
+    onNightScreenChange: (Boolean) -> Unit,
+    onOpenDays: () -> Unit,
+    onSendTrack: () -> Unit,
+) {
     val context = LocalContext.current
     val preferences = remember { AppPreferences(context) }
     var intervalSeconds by remember { mutableIntStateOf(preferences.logIntervalSeconds) }
-    var statusMessage by remember { mutableStateOf("") }
     var showHowTo by remember { mutableStateOf(false) }
     if (showHowTo) {
         HowToScreen(onBack = { showHowTo = false })
         return
-    }
-
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        statusMessage = EntitlementHost.current().statusMessage(System.currentTimeMillis())
     }
 
     Scaffold(
@@ -75,15 +75,16 @@ fun SettingsScreen(onBack: () -> Unit, nightScreen: Boolean, onNightScreenChange
     ) { padding ->
         Surface(modifier = Modifier.padding(padding).fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                SettingsRowButton("Recorded days", onOpenDays)
+                SettingsRowButton("Send the track to OpenCPN or Google Earth", onSendTrack)
                 SettingsRowButton("How to use") { showHowTo = true }
                 UpdateAndSuggestRows(appDisplayName(context), appVersionName(context))
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                Text(statusMessage, style = MaterialTheme.typography.bodyMedium)
 
                 Text(
                     "Log interval: ${intervalSeconds}s",
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 24.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
                 Slider(
                     value = intervalSeconds.toFloat(),
@@ -126,14 +127,13 @@ fun SettingsScreen(onBack: () -> Unit, nightScreen: Boolean, onNightScreenChange
                     android.widget.Toast.makeText(context, if (on) "Night screen on" else "Day screen on", android.widget.Toast.LENGTH_SHORT).show()
                 }
 
-                EntitlementHost.current().SettingsExtras()
-
                 HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
                 Text("About", fontWeight = FontWeight.Bold)
                 Text("${appDisplayName(context)} v${appVersionName(context)}", style = MaterialTheme.typography.bodySmall)
                 Text(
                     "A personal voyage recorder: it logs your position, speed, heading and altitude offline, " +
-                        "so you have your own record of the voyage. No account, no ads, nothing leaves your phone unless you export it.",
+                        "so you have your own record of the voyage. Free: every recorded day can be sent. " +
+                        "No account, no ads, no internet, nothing leaves your phone unless you send it.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text("Made by a Master Mariner for seafarers. Developer: John Winsome Munar.", style = MaterialTheme.typography.bodySmall)
@@ -189,7 +189,7 @@ fun HowToScreen(onBack: () -> Unit) {
                 "Why: after an incident the first question is where the ship was, and when. You then have your own track with exact times, beside the ship's own records.",
             ),
         ),
-        HowToCard("When you join the ship", listOf("Tap I HAVE JOINED THE SHIP: START RECORDING."), number = 1),
+        HowToCard("When you join the ship", listOf("Tap the round Start button."), number = 1),
         HowToCard(
             "Allow what the phone asks",
             listOf(
@@ -203,7 +203,7 @@ fun HowToScreen(onBack: () -> Unit) {
             "That is all",
             listOf(
                 "You can lock the phone and use it as usual.",
-                "After the phone restarts, open the app once to check it says RECORDING.",
+                "After the phone restarts, open the app once to check it says Recording.",
             ),
             number = 3,
         ),
@@ -214,9 +214,9 @@ fun HowToScreen(onBack: () -> Unit) {
         HowToCard(
             "Looking at the track",
             listOf(
-                "Tap SEND THE TRACK TO OPENCPN OR GOOGLE EARTH.",
+                "Open Settings (the gear, top right) and tap Send the track to OpenCPN or Google Earth.",
                 "Choose the last 12 hours, 24 hours or 2 days.",
-                "For one chosen day, open Recorded days and tap the share arrow beside it.",
+                "For one chosen day, open Recorded days in Settings and tap the share arrow beside it.",
             ),
         ),
         HowToCard(
@@ -230,7 +230,7 @@ fun HowToScreen(onBack: () -> Unit) {
         HowToCard(
             "Recorded days",
             listOf(
-                "One line for each day. The bin deletes that day.",
+                "In Settings. One line for each day. The bin deletes that day.",
                 "Delete all recorded days clears the phone.",
                 "In Settings, Keep decides how much stays: all days, or the last 30 days, 7 days or 24 hours.",
             ),
@@ -238,7 +238,7 @@ fun HowToScreen(onBack: () -> Unit) {
         HowToCard(
             "When you sign off",
             listOf(
-                "Tap STOP beside RECORDING. The recorded days stay on the phone.",
+                "Tap the round button to stop. The recorded days stay on the phone.",
                 "Send a copy before you delete anything: claims can come months later.",
                 "To clear the phone: Recorded days, Delete all recorded days.",
             ),
@@ -248,14 +248,6 @@ fun HowToScreen(onBack: () -> Unit) {
             listOf(
                 "GPS needs a view of the sky: a cabin with a window is usually enough.",
                 "Do not put the app to sleep in the phone's battery settings.",
-            ),
-        ),
-        HowToCard(
-            "Free and Pro",
-            listOf(
-                "Free: recording always works. The first 30 days you can look back at everything; after that, " +
-                    "you can look back at and export the last 24 hours or the current voyage.",
-                "Pro (one payment): look back at and export all your voyages, forever.",
             ),
         ),
     )

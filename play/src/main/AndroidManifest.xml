@@ -2,9 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Play Billing needs network access to reach Google Play's billing service (Google Play build
-         only; the direct-download build has no network permission, and recording never needs internet). -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- No INTERNET permission: the app is free, has nothing to sell and never goes online. -->
 
     <!-- Play build: no background location. Recording runs as a visible foreground service of type
          "location", which may read location while the app is in the background without this
@@ -12,7 +10,6 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
 
     <application
-        android:name=".PlayApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
