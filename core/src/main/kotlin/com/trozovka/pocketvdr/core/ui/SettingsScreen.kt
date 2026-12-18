@@ -59,6 +59,11 @@ fun SettingsScreen(
         HowToScreen(onBack = { showHowTo = false })
         return
     }
+    var showAbout by remember { mutableStateOf(false) }
+    if (showAbout) {
+        AboutScreen(onBack = { showAbout = false })
+        return
+    }
 
     Scaffold(
         topBar = {
@@ -79,6 +84,7 @@ fun SettingsScreen(
                 SettingsRowButton("Send the track to OpenCPN or Google Earth", onSendTrack)
                 SettingsRowButton("How to use") { showHowTo = true }
                 UpdateAndSuggestRows(appDisplayName(context), appVersionName(context))
+                SettingsRowButton("About") { showAbout = true }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                 Text(
@@ -127,25 +133,6 @@ fun SettingsScreen(
                     android.widget.Toast.makeText(context, if (on) "Night screen on" else "Day screen on", android.widget.Toast.LENGTH_SHORT).show()
                 }
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-                Text("About", fontWeight = FontWeight.Bold)
-                Text("${appDisplayName(context)} v${appVersionName(context)}", style = MaterialTheme.typography.bodySmall)
-                Text(
-                    "A personal voyage recorder: it logs your position, speed, heading and altitude offline, " +
-                        "so you have your own record of the voyage. Free: every recorded day can be sent. " +
-                        "No account, no ads, no internet, nothing leaves your phone unless you send it.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text("Made by a Master Mariner for seafarers. Developer: John Winsome Munar.", style = MaterialTheme.typography.bodySmall)
-                AboutWebsiteAndEmail(MaterialTheme.typography.bodySmall)
-                Text("GitHub: github.com/Trozovka", style = MaterialTheme.typography.bodySmall)
-                // The one place the app carries this note.
-                Text(
-                    "A personal record. Not a type-approved VDR or S-VDR under SOLAS.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
             }
         }
     }
@@ -173,6 +160,53 @@ private fun NightScreenRow(on: Boolean, onChange: (Boolean) -> Unit) {
     ) {
         Text("Night screen", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         Switch(checked = on, onCheckedChange = null, colors = switchColors)
+    }
+}
+
+/** About: its own page, opened from the About line in Settings. Text in reading size, one fact a line. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val body = MaterialTheme.typography.bodyLarge
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = TealBar, titleContentColor = Color.White, navigationIconContentColor = Color.White),
+                title = { Text("About") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Surface(modifier = Modifier.padding(padding).fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Text("${appDisplayName(context)} v${appVersionName(context)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "A personal voyage recorder: it logs your position, speed, heading and altitude offline, " +
+                        "so you have your own record of the voyage. Free: every recorded day can be sent. " +
+                        "No account, no ads, no internet, nothing leaves your phone unless you send it.",
+                    style = body,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                Text("Made by a Master Mariner for seafarers.", style = body, modifier = Modifier.padding(top = 16.dp))
+                Text("Developer: John Winsome Munar.", style = body)
+                androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(top = 12.dp))
+                AboutWebsiteAndEmail(body)
+                Text("GitHub: github.com/Trozovka", style = body)
+                // The one place the app carries this note.
+                Text(
+                    "A personal record. Not a type-approved VDR or S-VDR under SOLAS.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 20.dp),
+                )
+            }
+        }
     }
 }
 
