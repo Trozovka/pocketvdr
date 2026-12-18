@@ -27,7 +27,7 @@ Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, 
 
 ## A small download, made for ship internet
 
-The whole app is **1.8 MB** (under 2 MB). Many phone apps are far bigger, which uses a good part of a data allowance at sea. This one can be installed and updated even on a slow link, opens at once, and suits an older or cheaper phone.
+The whole app is **1.7 MB** (under 2 MB). Many phone apps are far bigger, which uses a good part of a data allowance at sea. This one can be installed and updated even on a slow link, opens at once, and suits an older or cheaper phone.
 
 It is small because it is written for Android itself, so the phone already has everything it needs. It carries no advertising and no tracking code, and it needs no account.
 
@@ -36,12 +36,6 @@ It is small because it is written for Android itself, so the phone already has e
 Every change is recorded here on GitHub. Automated tests run before a version goes out. Each release is signed, and the direct download comes with a checksum so you can confirm the file is the one I published. The source code is here for anyone to read.
 
 ## For seafarers
-
-### Screenshots
-
-| Idle | Recording | Review |
-|---|---|---|
-| ![Idle](screenshots/01_main_idle.png) | ![Logging](screenshots/02_main_logging.png) | ![Review](screenshots/04_review.png) |
 
 ### How to use it
 
