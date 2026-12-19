@@ -1,23 +1,10 @@
 # PocketVDR
 
-**Your own record of the voyage, always running.** Switch it on when you join the ship and forget it. Your
-Android phone records the ship's position, speed, heading and the time, with no internet and no SIM, for as
-long as you are on board.
+PocketVDR is a free Android app that keeps your own record of the voyage. It records the ship's position, speed, heading and the time, with no internet and no SIM, for as long as you are on board.
 
-**Why it matters.** After an incident the first question is where the ship was, and when. You then have your own track with exact times, beside the ship's own records. You
-can mark the moment of an incident with one tap, and open the track in OpenCPN or Google Earth.
-
-**Free. Nothing to buy, no internet, no SIM.** Open source (GPLv3). No limit on recording, and every
-recorded day can be sent. The app has no internet permission.
-
-**Best on a spare phone.** An old Android phone (Android 8 or newer) is enough. Install PocketVDR, under 2 MB, press Start, and leave the phone on a charger near a bridge window, where your company's rules allow. Keep it clear of the magnetic compass and out of direct sun.
-
-It then keeps your own record of position, speed, heading and time, beside the ship's own records. You need such a record on the day you least expect it. A second record is better than none.
-
-It also runs on your everyday phone. GPS running all day uses battery, so a spare phone on a charger is the better place for it.
+**Why it matters.** After an incident the first question is where the ship was, and when. You then have your own track with exact times, on your phone, independent of the ship's equipment and beside the ship's own records. You need such a record on the day you least expect it. A second record is better than none.
 
 A personal record. Not a type-approved VDR.
-
 
 Made by **John Winsome Munar**, Master Mariner ([captainmunar.com](https://captainmunar.com) · [GitHub](https://github.com/Trozovka)).
 
@@ -25,17 +12,19 @@ Keywords: voyage data recorder, VDR, track log, GPS logger, GPX, NMEA, offline, 
 
 ---
 
-## A small download, made for ship internet
-
-The whole app is **1.7 MB** (under 2 MB). Many phone apps are far bigger, which uses a good part of a data allowance at sea. This one can be installed and updated even on a slow link, opens at once, and suits an older or cheaper phone.
-
-It is small because it is written for Android itself, so the phone already has everything it needs. It carries no advertising and no tracking code, and it needs no account.
-
-## How it is made
-
-Every change is recorded here on GitHub. Automated tests run before a version goes out. Each release is signed, and the direct download comes with a checksum so you can confirm the file is the one I published. The source code is here for anyone to read.
-
 ## For seafarers
+
+### Get the app
+
+- **Google Play:** [PocketVDR on Google Play](https://play.google.com/store/apps/details?id=com.trozovka.pocketvdr.play). Free.
+- **Direct download, for phones without Google Play:** the APK is on
+  **[GitHub Releases](https://github.com/Trozovka/pocketvdr/releases)**, also reached from
+  [captainmunar.com](https://captainmunar.com). Android asks you to allow installs from this source the first
+  time. That is normal for a download outside Google Play. Both downloads are the same free app.
+
+**Best on a spare phone.** An old Android phone (Android 8 or newer) is enough. Leave it on a charger near a bridge window, where your company's rules allow. Keep it clear of the magnetic compass and out of direct sun. It also runs on your everyday phone, but GPS running all day uses battery.
+
+Questions or a fault to report: hello@captainmunar.com.
 
 ### How to use it
 
@@ -54,37 +43,24 @@ Every change is recorded here on GitHub. Automated tests run before a version go
 
 - Saves position, UTC time, speed, heading and satellites used, every 30 seconds (5 to 120 seconds in
   Settings).
-- Uses no mobile data. Recording needs no internet at all.
+- Uses no mobile data. Recording needs no internet at all, and the app has no internet permission. The
+  track is not sent anywhere unless you send it yourself.
 - Three ways to send the track: **Save as .gpx for OpenCPN**, **Save as .kml for Google Earth**,
   **Save as .csv for Excel**.
 - **Recorded days** (in Settings): one line for each day. Send a day, delete a day, or delete all.
 - **Keep** (in Settings): all days, or the last 30 days, 7 days or 24 hours. Older days delete themselves.
-- No account, no ads, nothing to buy.
+- No limit on recording, and every recorded day can be sent.
+- Free and open source (GPLv3). No account, no ads, no tracking code, nothing to buy.
 - With the screen off the phone collects positions by itself and hands them over in batches, so it can
   sleep in between.
 
-### Get the app
+### A small download, made for ship internet
 
-- **Google Play:** [PocketVDR on Google Play](https://play.google.com/store/apps/details?id=com.trozovka.pocketvdr.play). Free.
-- **Direct download, for phones without Google Play:** the APK is on
-  **[GitHub Releases](https://github.com/Trozovka/pocketvdr/releases)**, also reached from
-  [captainmunar.com](https://captainmunar.com). Android asks you to allow installs from this source the first
-  time. That is normal for a download outside Google Play. Both downloads are the same free app.
+The whole app is **1.7 MB** (under 2 MB). Many phone apps are far bigger, which uses a good part of a data allowance at sea. This one can be installed and updated even on a slow link, opens at once, and suits an older or cheaper phone. It is small because it is written for Android itself, so the phone already has everything it needs.
 
-Open the app and follow "How to use it" above.
+### How it is made
 
-Questions or a fault to report: hello@captainmunar.com.
-
-### The principles
-
-1. **Set and forget.** One button when you join the ship, one when you sign off.
-2. **Your own record.** On your phone, independent of the ship's equipment.
-3. **No internet for recording, ever.** The track is not sent anywhere unless you send it yourself.
-4. **It carries on by itself** after the phone is switched off and on.
-5. **Open it in tools you already have:** OpenCPN, Google Earth, Excel.
-6. **Mark the moment** of an incident with one tap.
-7. **You decide what is kept:** delete a day, delete everything, or let old days delete themselves.
-8. **Honest about what it is:** this phone's GPS track and times. A personal record, not a type-approved VDR.
+Every change is recorded here on GitHub. Automated tests run before a version goes out. Each release is signed, and the direct download comes with a checksum so you can confirm the file is the one I published. The source code is here for anyone to read.
 
 ---
 
